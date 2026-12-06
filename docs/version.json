@@ -1,7 +1,8 @@
 {
-  "version": "3.2.2",
-  "build_number": 422,
-  "release_date": "2026-11-21",
-  "download_url": "https://github.com/LotusPlayer/lotus_player/releases/latest/download/LotusPlayer_RiseAndBloom_v3.2.2.apk",
-  "changelog": "🪷 Lotus Player Rise & Bloom (v3.2.2)\n• Dynamic Build Architecture system (automatic version synchronization)\n• Instant settings telemetry updates on newly downloaded builds\n• Core playback optimizations & enhanced in-app updater"
+  "version": "3.2.3",
+  "build_number": 423,
+  "release_date": "2026-12-06",
+  "apk_size": "247.4 MB",
+  "download_url": "https://github.com/LotusPlayer/lotus_player/releases/latest/download/LotusPlayer_RiseAndBloom_v3.2.3.apk",
+  "changelog": "🪷 Lotus Player Rise & Bloom (v3.2.3)\n• YouTube Music Sanctuary: browse YouTube, sign in to your account, and access your playlists & liked videos\n• High-compat MP3 converter & downloader with ID3 tags saved directly to your offline library (Shorts excluded)\n• Universal APK build supporting all Android architectures\n• Performance, UI polish & instant in-app updates"
 }

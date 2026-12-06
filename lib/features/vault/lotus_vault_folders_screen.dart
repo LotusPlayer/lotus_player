@@ -131,6 +131,7 @@ super.initState();
 _rootSearchController.addListener(_onRootSearchChanged);
 _drilldownSearchController.addListener(_onDrilldownSearchChanged);
 _playback.addListener(_onPlaybackChanged);
+_playback.libraryScanRevisionNotifier.addListener(_onLibraryScanRequested);
 _theme.addListener(_onPlaybackChanged);
 _hiddenSongsSub = _playback.hiddenSongsChangeStream.listen((_) {
 if (!mounted) return;
@@ -153,12 +154,17 @@ _drilldownSearchController.removeListener(_onDrilldownSearchChanged);
 _drilldownSearchController.dispose();
 _drilldownSearchFocusNode.dispose();
 _playback.removeListener(_onPlaybackChanged);
+_playback.libraryScanRevisionNotifier.removeListener(_onLibraryScanRequested);
 _theme.removeListener(_onPlaybackChanged);
 super.dispose();
 }
 
 void _onPlaybackChanged() {
 if (mounted) setState(() {});
+}
+
+void _onLibraryScanRequested() {
+unawaited(_scanDeviceFolders());
 }
 
 void _onRootSearchChanged() {

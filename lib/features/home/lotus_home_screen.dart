@@ -15,6 +15,7 @@ import '../../core/widgets/lotus_artwork_image.dart';
 import '../../core/widgets/lotus_widgets.dart';
 import '../options/lotus_track_options_sheet.dart';
 import '../playlists/lotus_add_to_playlist_dialog.dart';
+import '../youtube/youtube_screen.dart';
 import 'lotus_mood_sanctuary_modal.dart';
 import 'lotus_search_modal.dart';
 import 'lotus_smart_flow_sheet.dart';
@@ -157,6 +158,7 @@ _scrollController.addListener(_onScrollListener);
 _searchController.addListener(_onSearchInputChanged);
 _playback.addListener(_onPlaybackStateChanged);
 _playback.songMetadataRevisionNotifier.addListener(_onSongMetadataUpdated);
+_playback.libraryScanRevisionNotifier.addListener(_onLibraryScanRequested);
 _theme.addListener(_onThemeChanged);
 _eqService.addListener(_onEqChanged);
 _hiddenSongsSub = _playback.hiddenSongsChangeStream.listen((_) {
@@ -307,6 +309,8 @@ _searchFocusNode.dispose();
 _playback.removeListener(_onPlaybackStateChanged);
 _playback.songMetadataRevisionNotifier
     .removeListener(_onSongMetadataUpdated);
+_playback.libraryScanRevisionNotifier
+    .removeListener(_onLibraryScanRequested);
 _theme.removeListener(_onThemeChanged);
 _eqService.removeListener(_onEqChanged);
 super.dispose();
@@ -314,6 +318,10 @@ super.dispose();
 
 void _onThemeChanged() {
 if (mounted) setState(() {});
+}
+
+void _onLibraryScanRequested() {
+unawaited(_scanDeviceLibrary());
 }
 
 void _onSongMetadataUpdated() {
@@ -607,29 +615,27 @@ final Color accent = _theme.primaryAccent;
 final Color modalShieldSurface = _theme.modalSurfaceColor;
 final Color textPrimary = _theme.textPrimaryColor;
 final Color textSecondary = _theme.textSecondaryColor;
+final bool sheetIsWhitaniana = _theme.isWhitanianaActive;
+final Color sheetBorderColor = sheetIsWhitaniana
+? _theme.cardBorderColor
+: accent.withValues(alpha: 0.85);
 
 showModalBottomSheet<void>(
 context: context,
+isScrollControlled: true,
 backgroundColor: Colors.transparent,
 barrierColor: Colors.black.withValues(alpha: 0.85),
-builder: (BuildContext ctx) => Container(
-padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+builder: (BuildContext ctx) => SafeArea(
+top: false,
+child: Container(
+clipBehavior: Clip.antiAlias,
+padding: const EdgeInsets.fromLTRB(16, 14, 16, 18),
 decoration: BoxDecoration(
 color: modalShieldSurface,
 borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-border: Border(
-top: BorderSide(
-color: accent.withValues(alpha: 0.85),
-width: 1.8,
-),
-left: BorderSide(
-color: accent.withValues(alpha: 0.35),
-width: 1.0,
-),
-right: BorderSide(
-color: accent.withValues(alpha: 0.35),
-width: 1.0,
-),
+border: Border.all(
+color: sheetBorderColor,
+width: 1.6,
 ),
 boxShadow: <BoxShadow>[
 BoxShadow(
@@ -750,6 +756,7 @@ textSecondary,
 ],
 ),
 ),
+),
 );
 }
 
@@ -796,6 +803,16 @@ _recomputeDisplaySongs();
 });
 Navigator.of(ctx).pop();
 },
+);
+}
+
+void _openYouTubeScreen() {
+HapticFeedback.selectionClick();
+_searchFocusNode.unfocus();
+Navigator.of(context).push(
+MaterialPageRoute<void>(
+builder: (_) => const YouTubeScreen(),
+),
 );
 }
 
@@ -1469,6 +1486,10 @@ letterSpacing: 0.6,
 ],
 ),
 ),
+LotusYouTubeIconButton(
+onTap: _openYouTubeScreen,
+),
+const SizedBox(width: 8),
 _buildCircleIconButton(
 Icons.search_rounded,
 _openSearchModal,

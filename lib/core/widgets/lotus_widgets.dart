@@ -963,6 +963,74 @@ class LotusSearchIcon extends StatelessWidget {
     }
 }
 
+/// Borderless YouTube icon using the custom Lotus YouTube PNG asset.
+class LotusYouTubeIcon extends StatelessWidget {
+    final double size;
+
+    const LotusYouTubeIcon({
+        super.key,
+        this.size = 24,
+    });
+
+    @override
+    Widget build(BuildContext context) {
+        return Image.asset(
+            'assets/icons/youtube_icon.png',
+            width: size,
+            height: size,
+            fit: BoxFit.contain,
+            errorBuilder:
+                (BuildContext context, Object error, StackTrace? stackTrace) =>
+                Icon(Icons.play_circle_outline_rounded, size: size),
+        );
+    }
+}
+
+/// Borderless top-bar YouTube action button (no border, ring, or stroke).
+class LotusYouTubeIconButton extends StatelessWidget {
+    final VoidCallback onTap;
+    final String tooltip;
+    final double size;
+    final double iconSize;
+
+    const LotusYouTubeIconButton({
+        super.key,
+        required this.onTap,
+        this.tooltip = 'Open YouTube Downloader',
+        this.size = 44.0,
+        this.iconSize = 36.0,
+    });
+
+    @override
+    Widget build(BuildContext context) {
+        final ColorScheme colorScheme = Theme.of(context).colorScheme;
+
+        return Tooltip(
+            message: tooltip,
+            child: SizedBox(
+                width: size,
+                height: size,
+                child: Material(
+                    type: MaterialType.transparency,
+                    child: InkResponse(
+                        onTap: () {
+                            HapticFeedback.lightImpact();
+                            onTap();
+                        },
+                        radius: size * 0.56,
+                        containedInkWell: false,
+                        splashColor: colorScheme.primary.withValues(alpha: 0.20),
+                        highlightColor: colorScheme.secondary.withValues(alpha: 0.12),
+                        child: Center(
+                            child: LotusYouTubeIcon(size: iconSize),
+                        ),
+                    ),
+                ),
+            ),
+        );
+    }
+}
+
 /// 8. Standardized Lotus Floating Pop-Up SnackBar (Flutter 3.50+ & Whitaniana Calibrated)
 class LotusSnackBar {
     static SnackBar create({

@@ -10,10 +10,12 @@ import '../services/lotus_equalizer_service.dart';
 import '../services/lotus_media3_client.dart';
 import '../services/lotus_playback_persistence_service.dart';
 
+/// Mirrors AndroidX Media3 `Player.RepeatMode` integer constants:
+/// `REPEAT_MODE_OFF = 0`, `REPEAT_MODE_ONE = 1`, `REPEAT_MODE_ALL = 2`.
 enum LotusRepeatMode {
   off(0),
-  all(1),
-  one(2);
+  one(1),
+  all(2);
 
   final int rawValue;
   const LotusRepeatMode(this.rawValue);
@@ -21,9 +23,9 @@ enum LotusRepeatMode {
   static LotusRepeatMode fromRaw(int value) {
     switch (value) {
       case 1:
-        return LotusRepeatMode.all;
-      case 2:
         return LotusRepeatMode.one;
+      case 2:
+        return LotusRepeatMode.all;
       default:
         return LotusRepeatMode.off;
     }
@@ -137,6 +139,13 @@ class LotusPlaybackProvider extends ChangeNotifier with WidgetsBindingObserver {
   final ValueNotifier<bool> shuffleNotifier = ValueNotifier<bool>(false);
   final ValueNotifier<int> activeSongIdNotifier = ValueNotifier<int>(-1);
   final ValueNotifier<int> songMetadataRevisionNotifier = ValueNotifier<int>(0);
+  final ValueNotifier<int> libraryScanRevisionNotifier = ValueNotifier<int>(0);
+
+  void requestLibraryRescan() {
+    if (!_disposed) {
+      libraryScanRevisionNotifier.value++;
+    }
+  }
 
   void _setActiveSong(SongModel? song) {
     _activeSong = song;
@@ -382,29 +391,78 @@ class LotusPlaybackProvider extends ChangeNotifier with WidgetsBindingObserver {
 
   void _maybeExtendNativeWindow(SongModel current) {
     if (_isShuffle || _isAppendingWindow) return;
-    if (_nativeWindowEnd >= _currentQueue.length) return;
     final int idx =
-    _currentQueue.indexWhere((SongModel s) => s.id == current.id);
-    if (idx < 0 || idx < _nativeWindowEnd - 3) return;
+        _currentQueue.indexWhere((SongModel s) => s.id == current.id);
+    if (idx < 0) return;
+
     final int gen = _playlistGeneration;
-    final int start = _nativeWindowEnd;
-    final int end = math.min(_currentQueue.length, start + 12);
-    if (end <= start) return;
-    _isAppendingWindow = true;
-    final List<SongModel> nextBatch = _currentQueue.sublist(start, end);
-    unawaited(() async {
-      try {
-        final bool ok = await _media3.appendPlaylistItems(nextBatch,
-            favoriteIds: _favoriteSongIds);
-        if (ok && !_disposed && gen == _playlistGeneration) {
-          _nativeWindowEnd = end;
+    if (_nativeWindowEnd < _currentQueue.length && idx >= _nativeWindowEnd - 3) {
+      final int start = _nativeWindowEnd;
+      final int end = math.min(_currentQueue.length, start + 12);
+      if (end <= start) return;
+      _isAppendingWindow = true;
+      final List<SongModel> nextBatch = _currentQueue.sublist(start, end);
+      unawaited(() async {
+        bool appended = false;
+        try {
+          final bool ok = await _media3.appendPlaylistItems(nextBatch,
+              favoriteIds: _favoriteSongIds);
+          if (ok && !_disposed && gen == _playlistGeneration) {
+            _nativeWindowEnd = end;
+            appended = true;
+          }
+        } catch (e) {
+          debugPrint('Lotus append window failed: $e');
+        } finally {
+          _isAppendingWindow = false;
+          if (appended &&
+              !_disposed &&
+              gen == _playlistGeneration &&
+              _activeSong != null) {
+            _maybeExtendNativeWindow(_activeSong!);
+          }
         }
-      } catch (e) {
-        debugPrint('Lotus append window failed: $e');
-      } finally {
-        _isAppendingWindow = false;
-      }
-    }());
+      }());
+      return;
+    }
+
+    // Also lazily prepend earlier tracks so Repeat All wraps cleanly to track 0
+    // even when playback started mid-queue.
+    final bool nearWindowStart = idx <= _nativeWindowStart + 3;
+    final bool wrappingAllAtEnd = _repeatMode == LotusRepeatMode.all &&
+        _nativeWindowEnd >= _currentQueue.length &&
+        idx >= _currentQueue.length - 3;
+    if (_nativeWindowStart > 0 && (nearWindowStart || wrappingAllAtEnd)) {
+      final int end = _nativeWindowStart;
+      final int start = math.max(0, end - 12);
+      if (end <= start) return;
+      _isAppendingWindow = true;
+      final List<SongModel> prevBatch = _currentQueue.sublist(start, end);
+      unawaited(() async {
+        bool prepended = false;
+        try {
+          final bool ok = await _media3.prependPlaylistItems(
+            prevBatch,
+            insertAt: 0,
+            favoriteIds: _favoriteSongIds,
+          );
+          if (ok && !_disposed && gen == _playlistGeneration) {
+            _nativeWindowStart = start;
+            prepended = true;
+          }
+        } catch (e) {
+          debugPrint('Lotus prepend window failed: $e');
+        } finally {
+          _isAppendingWindow = false;
+          if (prepended &&
+              !_disposed &&
+              gen == _playlistGeneration &&
+              _activeSong != null) {
+            _maybeExtendNativeWindow(_activeSong!);
+          }
+        }
+      }());
+    }
   }
 
   void _applyFavoriteFromNative(int songId, bool isFav) {
@@ -476,7 +534,7 @@ class LotusPlaybackProvider extends ChangeNotifier with WidgetsBindingObserver {
       }
       if (mid != null && mid.isNotEmpty) {
         final int? sid = int.tryParse(mid);
-        if (sid != null && sid > 0 && _activeSong?.id != sid) {
+        if (sid != null && sid != 0 && _activeSong?.id != sid) {
           final SongModel? s = _songLookupMap[sid] ?? getSongById(sid);
           if (s != null) {
             _setActiveSong(s);
@@ -614,6 +672,9 @@ class LotusPlaybackProvider extends ChangeNotifier with WidgetsBindingObserver {
       _repeatMode = mode;
       repeatModeNotifier.value = mode;
       _notifySafely();
+    }
+    if (mode == LotusRepeatMode.all && _activeSong != null) {
+      _maybeExtendNativeWindow(_activeSong!);
     }
   }
 
@@ -764,27 +825,28 @@ class LotusPlaybackProvider extends ChangeNotifier with WidgetsBindingObserver {
     }
     if (_currentQueue.isEmpty) return;
     final int currentIndex =
-    _currentQueue.indexWhere((SongModel s) => s.id == _activeSong?.id);
+        _currentQueue.indexWhere((SongModel s) => s.id == _activeSong?.id);
     final int nextIndex =
-    currentIndex >= 0 ? (currentIndex + 1) % _currentQueue.length : 0;
-    if (!_isShuffle &&
-        nextIndex >= _nativeWindowStart &&
-        nextIndex < _nativeWindowEnd &&
-        currentIndex >= 0) {
+        currentIndex >= 0 ? (currentIndex + 1) % _currentQueue.length : 0;
+    if (!_isShuffle && currentIndex >= 0) {
       final SongModel nextSong = _currentQueue[nextIndex];
-      _applyOptimisticTrackChange(nextSong);
-      _maybeExtendNativeWindow(nextSong);
-      try {
-        final dynamic ok = await _controlsSkipToNext();
-        _isPreparingNative = false;
-        if (ok != true) {
-          await playSong(nextSong, queue: currentQueue, isSkipAction: true);
+      if (nextIndex >= _nativeWindowStart && nextIndex < _nativeWindowEnd) {
+        _applyOptimisticTrackChange(nextSong);
+        _maybeExtendNativeWindow(nextSong);
+        try {
+          final dynamic ok = await _controlsSkipToNext();
+          _isPreparingNative = false;
+          if (ok != true) {
+            await playSong(nextSong, queue: _currentQueue, isSkipAction: true);
+          }
+        } catch (e) {
+          debugPrint('Lotus controlsSkipToNext failed: $e');
+          _isPreparingNative = false;
+          await playSong(nextSong, queue: _currentQueue, isSkipAction: true);
         }
-      } catch (e) {
-        debugPrint('Lotus controlsSkipToNext failed: $e');
-        _isPreparingNative = false;
-        await playSong(nextSong, queue: _currentQueue, isSkipAction: true);
+        return;
       }
+      await playSong(nextSong, queue: _currentQueue, isSkipAction: true);
       return;
     }
     try {
@@ -822,26 +884,28 @@ class LotusPlaybackProvider extends ChangeNotifier with WidgetsBindingObserver {
       return;
     }
     final int currentIndex =
-    _currentQueue.indexWhere((SongModel s) => s.id == _activeSong?.id);
+        _currentQueue.indexWhere((SongModel s) => s.id == _activeSong?.id);
     final int prevIndex =
-    currentIndex > 0 ? (currentIndex - 1) : _currentQueue.length - 1;
-    if (!_isShuffle &&
-        prevIndex >= _nativeWindowStart &&
-        prevIndex < _nativeWindowEnd &&
-        currentIndex > 0) {
+        currentIndex > 0 ? (currentIndex - 1) : _currentQueue.length - 1;
+    if (!_isShuffle && currentIndex >= 0) {
       final SongModel prevSong = _currentQueue[prevIndex];
-      _applyOptimisticTrackChange(prevSong);
-      try {
-        final dynamic ok = await _controlsSkipToPrevious();
-        _isPreparingNative = false;
-        if (ok != true) {
-          await playSong(prevSong, queue: currentQueue, isSkipAction: true);
+      if (prevIndex >= _nativeWindowStart && prevIndex < _nativeWindowEnd) {
+        _applyOptimisticTrackChange(prevSong);
+        _maybeExtendNativeWindow(prevSong);
+        try {
+          final dynamic ok = await _controlsSkipToPrevious();
+          _isPreparingNative = false;
+          if (ok != true) {
+            await playSong(prevSong, queue: _currentQueue, isSkipAction: true);
+          }
+        } catch (e) {
+          debugPrint('Lotus controlsSkipToPrevious failed: $e');
+          _isPreparingNative = false;
+          await playSong(prevSong, queue: _currentQueue, isSkipAction: true);
         }
-      } catch (e) {
-        debugPrint('Lotus controlsSkipToPrevious failed: $e');
-        _isPreparingNative = false;
-        await playSong(prevSong, queue: _currentQueue, isSkipAction: true);
+        return;
       }
+      await playSong(prevSong, queue: _currentQueue, isSkipAction: true);
       return;
     }
     try {
@@ -1459,6 +1523,7 @@ class LotusPlaybackProvider extends ChangeNotifier with WidgetsBindingObserver {
     shuffleNotifier.dispose();
     activeSongIdNotifier.dispose();
     songMetadataRevisionNotifier.dispose();
+    libraryScanRevisionNotifier.dispose();
     super.dispose();
   }
 }

@@ -50,6 +50,11 @@
       --kinetic-magenta-rgb: 255, 0, 127;
     }
 
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+    }
+
     body {
       background-color: var(--color-bg-base);
       color: #FFFFFF;
@@ -247,11 +252,12 @@
       position: absolute;
       top: 48%;
       transform: translateY(-50%);
-      width: 26px;
-      height: 120px;
+      width: 24px;
+      height: 112px;
+      padding: 12px 0;
+      overflow: hidden;
       background: #080C16;
       display: flex;
-      flex-direction: column;
       align-items: center;
       justify-content: center;
       box-shadow: 0 0 20px rgba(0, 0, 0, 0.9);
@@ -259,16 +265,16 @@
     }
     .bezel-resting-tab-left {
       left: 0;
-      border-top-right-radius: 18px;
-      border-bottom-right-radius: 18px;
+      border-top-right-radius: 16px;
+      border-bottom-right-radius: 16px;
       border: 1.5px solid var(--kinetic-cyan);
       border-left: none;
       box-shadow: 0 0 16px rgba(var(--kinetic-cyan-rgb), 0.45);
     }
     .bezel-resting-tab-right {
       right: 0;
-      border-top-left-radius: 18px;
-      border-bottom-left-radius: 18px;
+      border-top-left-radius: 16px;
+      border-bottom-left-radius: 16px;
       border: 1.5px solid var(--kinetic-magenta);
       border-right: none;
       box-shadow: 0 0 16px rgba(var(--kinetic-magenta-rgb), 0.45);
@@ -283,21 +289,23 @@
       box-shadow: 0 0 28px rgba(var(--kinetic-magenta-rgb), 0.75);
     }
 
-    .throat-label-left {
-      writing-mode: vertical-rl;
-      transform: rotate(180deg);
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 8.5px;
-      font-weight: 900;
-      letter-spacing: 2px;
-      color: var(--kinetic-cyan);
-    }
+    .throat-label-left,
     .throat-label-right {
       writing-mode: vertical-rl;
       font-family: 'JetBrains Mono', monospace;
-      font-size: 8.5px;
+      font-size: 8px;
       font-weight: 900;
+      line-height: 1;
       letter-spacing: 2px;
+      white-space: nowrap;
+      display: block;
+      text-align: center;
+    }
+    .throat-label-left {
+      transform: rotate(180deg);
+      color: var(--kinetic-cyan);
+    }
+    .throat-label-right {
       color: var(--kinetic-magenta);
     }
 
@@ -692,6 +700,99 @@
       border-top: 1.5px solid #CBD5E1 !important;
       color: #64748B !important;
     }
+
+    /* Whitaniana Download CTA Card & Kinetic Gestures Contrast */
+    html.theme-whitaniana #download > div {
+      background: #FFFFFF !important;
+      border: 2px solid #0284C7 !important;
+      box-shadow: 0 20px 60px -10px rgba(11, 16, 29, 0.08), 0 0 35px rgba(2, 132, 199, 0.14) !important;
+    }
+    html.theme-whitaniana #gesturesDemo .text-cyan-300,
+    html.theme-whitaniana #gesturesDemo .text-cyan-400 {
+      color: #0369A1 !important;
+    }
+    html.theme-whitaniana #gesturesDemo .text-cyan-200 {
+      color: #0C4A6E !important;
+    }
+    html.theme-whitaniana #gesturesDemo .text-pink-300,
+    html.theme-whitaniana #gesturesDemo .text-pink-400 {
+      color: #BE185D !important;
+    }
+    html.theme-whitaniana #gesturesDemo .text-pink-200 {
+      color: #831843 !important;
+    }
+
+    /* ========================================================================= */
+    /* MOBILE VIEWPORT CALIBRATION (FIT & PROPORTION OPTIMIZATION < 640px)       */
+    /* ========================================================================= */
+    @media (max-width: 639px) {
+      .kinetic-bezel-edge {
+        width: 18px;
+        touch-action: pan-y;
+      }
+      .bezel-resting-tab {
+        width: 16px;
+        height: 88px;
+        padding: 10px 0;
+        overflow: hidden;
+        opacity: 0.85;
+      }
+      .bezel-resting-tab-left {
+        border-top-right-radius: 12px;
+        border-bottom-right-radius: 12px;
+      }
+      .bezel-resting-tab-right {
+        border-top-left-radius: 12px;
+        border-bottom-left-radius: 12px;
+      }
+      .throat-label-left,
+      .throat-label-right {
+        font-size: 6.5px;
+        letter-spacing: 1.4px;
+        line-height: 1;
+        white-space: nowrap;
+      }
+      .snapback-target-card {
+        width: 196px;
+        padding: 8px 10px;
+        border-radius: 12px;
+      }
+      .kinetic-telemetry-banner {
+        top: 8px;
+        width: 94%;
+        padding: 7px 10px;
+        border-radius: 12px;
+      }
+      .sacred-ascender-jewel {
+        right: 12px;
+        bottom: 92px;
+        width: 38px;
+        height: 38px;
+      }
+      .sacred-inner-halo {
+        width: 28px;
+        height: 28px;
+      }
+      .deck-beveled-handle {
+        padding: 4px 20px 3px 20px;
+      }
+      .theme-card {
+        padding: 10px 8px !important;
+        border-radius: 16px !important;
+      }
+      .theme-card .w-12.h-12 {
+        width: 2.35rem !important;
+        height: 2.35rem !important;
+        margin-bottom: 0.45rem !important;
+      }
+      #gestureToast {
+        top: 68px;
+        max-width: calc(100vw - 28px);
+        padding: 8px 14px;
+        font-size: 11px;
+        text-align: center;
+      }
+    }
   </style>
 </head>
 <body class="relative min-h-screen selection:bg-pink-500 selection:text-white">
@@ -757,14 +858,14 @@
 <!-- Left Bezel: SOURCE / BACK (Cyan #00F2FE) -->
 <div class="kinetic-bezel-edge kinetic-bezel-left" id="leftKineticBezel" title="Drag inward or click: Left Edge SOURCE / BACK Gesture">
   <div class="bezel-resting-tab bezel-resting-tab-left">
-    <span class="throat-label-left">S · O · U · R · C · E</span>
+    <span class="throat-label-left">SOURCE</span>
   </div>
 </div>
 
 <!-- Right Bezel: RETURN / NEXT (Magenta #FF007F) -->
 <div class="kinetic-bezel-edge kinetic-bezel-right" id="rightKineticBezel" title="Drag inward or click: Right Edge RETURN / NEXT Gesture">
   <div class="bezel-resting-tab bezel-resting-tab-right">
-    <span class="throat-label-right">R · E · T · U · R · N</span>
+    <span class="throat-label-right">RETURN</span>
   </div>
 </div>
 
@@ -860,50 +961,53 @@
 <!-- ========================================================================= -->
 <!-- 6. TOP NAVIGATION BAR -->
 <!-- ========================================================================= -->
-<header class="sticky top-0 z-40 glass-panel border-b border-white/10 px-6 py-4">
-<div class="max-w-7xl mx-auto flex items-center justify-between">
+<header class="sticky top-0 z-40 glass-panel border-b border-white/10 px-3.5 sm:px-6 py-2.5 sm:py-4">
+<div class="max-w-7xl mx-auto flex items-center justify-between gap-2">
 <!-- Brand & Protocol with provided lotus flower icon -->
-<a class="flex items-center gap-3.5 group" href="#hero">
-<div class="relative w-11 h-11 rounded-full flex items-center justify-center p-0.5 bg-surfaceContainerLow border-2 border-theme-primary shadow-lg transition-transform group-hover:scale-105 overflow-hidden">
+<a class="flex items-center gap-2.5 sm:gap-3.5 group min-w-0" href="#hero">
+<div class="relative w-9 h-9 sm:w-11 sm:h-11 rounded-full flex items-center justify-center p-0.5 bg-surfaceContainerLow border-2 border-theme-primary shadow-lg transition-transform group-hover:scale-105 overflow-hidden flex-shrink-0">
 <img alt="Lotus Flower Icon" class="w-full h-full object-contain filter drop-shadow-[0_0_8px_rgba(var(--color-primary-rgb),0.8)]" src="assets/images/lotus_flower.png"/>
 </div>
-<div>
-<div class="flex items-center gap-2">
-<span class="text-xl font-black tracking-wider text-white">Lotus Player</span>
-<span class="text-[9px] font-mono font-black px-1.5 py-0.5 rounded bg-theme-primary/15 text-theme-primary border border-theme-primary/40">RISE &amp; BLOOM</span>
+<div class="min-w-0">
+<div class="flex items-center gap-1.5 sm:gap-2">
+<span class="text-base sm:text-xl font-black tracking-wide sm:tracking-wider text-white whitespace-nowrap">Lotus Player</span>
+<span class="hidden sm:inline-block text-[9px] font-mono font-black px-1.5 py-0.5 rounded bg-theme-primary/15 text-theme-primary border border-theme-primary/40 whitespace-nowrap">RISE &amp; BLOOM</span>
 </div>
-<p class="text-[10px] tracking-widest font-mono font-bold uppercase"><span class="text-theme-primary">120 FPS MASTER</span> <span class="text-gray-600">•</span> <span class="text-theme-secondary">BIT-PERFECT 384KHZ DSD512</span></p>
+<p class="text-[8px] sm:text-[10px] tracking-wider sm:tracking-widest font-mono font-bold uppercase truncate"><span class="text-theme-primary">120 FPS MASTER</span> <span class="text-gray-600">•</span> <span class="text-theme-secondary">384KHZ DSD512</span></p>
 </div>
 </a>
 <!-- Desktop Navigation Items -->
-<nav class="hidden md:flex items-center gap-6 text-sm font-semibold text-gray-300">
-<a class="hover:text-theme-primary transition-colors flex items-center gap-1.5" href="#petalThemes">
-<span class="w-1.5 h-1.5 rounded-full bg-theme-primary"></span>Petal Themes
+<nav class="hidden lg:flex items-center gap-4 xl:gap-5 text-xs xl:text-sm font-semibold text-gray-300 flex-shrink-0">
+<a class="hover:text-theme-primary transition-colors flex items-center gap-1.5 whitespace-nowrap" href="#petalThemes">
+<span class="w-1.5 h-1.5 rounded-full bg-theme-primary flex-shrink-0"></span>Themes
           </a>
-<a class="hover:text-cyan-400 transition-colors flex items-center gap-1.5" href="#gesturesDemo">
-<span class="w-1.5 h-1.5 rounded-full bg-cyan-400"></span>Kinetic Gestures
+<a class="hover:text-rose-400 transition-colors flex items-center gap-1.5 whitespace-nowrap" href="#youtubeSanctuary">
+<span class="w-1.5 h-1.5 rounded-full bg-rose-400 flex-shrink-0"></span>YouTube MP3
           </a>
-<a class="hover:text-emerald-400 transition-colors flex items-center gap-1.5" href="#features">
-<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>Audiophile DSP
+<a class="hover:text-cyan-400 transition-colors flex items-center gap-1.5 whitespace-nowrap" href="#gesturesDemo">
+<span class="w-1.5 h-1.5 rounded-full bg-cyan-400 flex-shrink-0"></span>Gestures
           </a>
-<a class="hover:text-theme-secondary transition-colors flex items-center gap-1.5" href="#feedback">
-<span class="w-1.5 h-1.5 rounded-full bg-theme-secondary"></span>Feedback
+<a class="hover:text-emerald-400 transition-colors flex items-center gap-1.5 whitespace-nowrap" href="#features">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 flex-shrink-0"></span>DSP Engine
           </a>
-<a class="hover:text-theme-primary transition-colors flex items-center gap-1.5" href="#download">
-<span class="w-1.5 h-1.5 rounded-full bg-theme-primary"></span>Download APK
+<a class="hover:text-theme-secondary transition-colors flex items-center gap-1.5 whitespace-nowrap" href="#feedback">
+<span class="w-1.5 h-1.5 rounded-full bg-theme-secondary flex-shrink-0"></span>Feedback
+          </a>
+<a class="hover:text-theme-primary transition-colors flex items-center gap-1.5 whitespace-nowrap" href="#download">
+<span class="w-1.5 h-1.5 rounded-full bg-theme-primary flex-shrink-0"></span>Download
           </a>
 </nav>
 <!-- Right Hardware Audio Spec Capsule -->
-<div class="flex items-center gap-3">
-<div class="flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-surfaceContainerLow border border-white/10 text-xs font-mono shadow-inner">
+<div class="flex items-center gap-2 sm:gap-3 flex-shrink-0">
+<div class="hidden xl:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-surfaceContainerLow border border-white/10 text-xs font-mono shadow-inner whitespace-nowrap">
 <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
 <span class="text-emerald-400 font-bold">ALSA Direct</span>
 <span class="text-gray-500">•</span>
 <span class="text-gray-300">432Hz Sacred</span>
 </div>
-<a class="hidden sm:inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-theme-primary/15 hover:bg-theme-primary text-theme-primary hover:text-black border border-theme-primary/40 font-mono font-bold text-xs uppercase tracking-wider transition-all" href="#download">
+<a class="inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3.5 py-1.5 rounded-xl bg-theme-primary/15 hover:bg-theme-primary text-theme-primary hover:text-black border border-theme-primary/40 font-mono font-bold text-[10px] sm:text-xs uppercase tracking-wider transition-all whitespace-nowrap" href="#download" id="headerDownloadBtn">
 <svg class="w-3.5 h-3.5 fill-current" viewbox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"></path></svg>
-<span>v3.2.2 APK</span>
+<span id="headerApkVersionBadge">v3.2.3 APK</span>
 </a>
 </div>
 </div>
@@ -912,17 +1016,17 @@
 <!-- ========================================================================= -->
 <!-- 7. HERO SECTION: SACRED LOTUS FLOWER & ROTATING CYMATIC HALO -->
 <!-- ========================================================================= -->
-<section class="relative pt-12 pb-16 px-6 overflow-hidden flex flex-col items-center text-center" id="hero">
+<section class="relative pt-6 sm:pt-12 pb-10 sm:pb-16 px-4 sm:px-6 overflow-hidden flex flex-col items-center text-center" id="hero">
 <!-- Audiophile Architecture Pill -->
-<div class="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full glass-panel border border-theme-primary mb-8 shadow-lg">
-<span class="relative flex h-2.5 w-2.5">
+<div class="inline-flex items-center gap-2 px-3 sm:px-4 py-1 sm:py-1.5 rounded-full glass-panel border border-theme-primary mb-4 sm:mb-8 shadow-lg max-w-full">
+<span class="relative flex h-2 w-2 sm:h-2.5 sm:w-2.5 flex-shrink-0">
 <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-<span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-400"></span>
+<span class="relative inline-flex rounded-full h-2 w-2 sm:h-2.5 sm:w-2.5 bg-emerald-400"></span>
 </span>
-<span class="text-xs font-mono font-bold tracking-wider text-theme-primary">AUDIOPHILE ZERO-JANK ARCHITECTURE</span>
+<span class="text-[10px] sm:text-xs font-mono font-bold tracking-wider text-theme-primary truncate">AUDIOPHILE ZERO-JANK ARCHITECTURE</span>
 </div>
 <!-- CENTERPIECE: SACRED LOTUS FLOWER WITH ORBITING CYMATIC HALO RINGS -->
-<div class="relative w-[340px] h-[340px] sm:w-[440px] sm:h-[440px] flex items-center justify-center my-4">
+<div class="relative w-[228px] h-[228px] sm:w-[390px] sm:h-[390px] md:w-[440px] md:h-[440px] flex items-center justify-center my-2 sm:my-4">
 <!-- Outer Rotating Cymatic Soundwave Orbit Ring (Clockwise) -->
 <svg class="absolute inset-0 w-full h-full cymatic-orbit-clockwise pointer-events-none" viewbox="0 0 400 400">
 <circle cx="200" cy="200" fill="none" r="190" stroke="rgba(255, 255, 255, 0.15)" stroke-dasharray="6 8" stroke-width="1.5"></circle>
@@ -940,47 +1044,47 @@
 <circle cx="345" cy="200" fill="var(--color-primary)" r="3.5"></circle>
 </svg>
 <!-- Ambient Atmospheric Pulsing Aura Behind Flower -->
-<div class="absolute w-[240px] h-[240px] sm:w-[300px] sm:h-[300px] rounded-full filter blur-3xl opacity-50 animate-pulse" style="background: radial-gradient(circle, var(--color-primary), var(--color-secondary));"></div>
+<div class="absolute w-[160px] h-[160px] sm:w-[290px] sm:h-[290px] rounded-full filter blur-3xl opacity-50 animate-pulse" style="background: radial-gradient(circle, var(--color-primary), var(--color-secondary));"></div>
 <!-- SACRED BLOOMING LOTUS FLOWER EMBLEM (CONCENTRIC VINYL FIT & PROVIDED IMAGE_2) -->
-<div class="relative z-10 w-[220px] h-[220px] sm:w-[270px] sm:h-[270px] rounded-full p-3 bg-[#080C16] border-2 border-theme-primary shadow-2xl flex items-center justify-center">
+<div class="relative z-10 w-[144px] h-[144px] sm:w-[255px] sm:h-[255px] rounded-full p-2 sm:p-3 bg-[#080C16] border-2 border-theme-primary shadow-2xl flex items-center justify-center">
 <div class="w-full h-full lotus-pulse-bloom flex items-center justify-center cursor-pointer relative" onclick="pulseLotusFlower()" title="Tap to Feel Harmonic Pulse">
 <!-- Subtle concentric vinyl groove under image -->
 <div class="absolute inset-0 rounded-full border border-white/10 pointer-events-none"></div>
-<div class="absolute inset-3 rounded-full border border-white/5 pointer-events-none"></div>
+<div class="absolute inset-2 sm:inset-3 rounded-full border border-white/5 pointer-events-none"></div>
 <!-- Provided Lotus Flower Artwork IMAGE_2 -->
 <img alt="Lotus Flower Masterpiece" class="w-full h-full object-contain filter drop-shadow-[0_0_30px_rgba(var(--color-primary-rgb),0.85)] drop-shadow-[0_0_55px_rgba(var(--color-secondary-rgb),0.6)] select-none pointer-events-none" src="assets/images/lotus_flower.png"/>
 </div>
 </div>
 </div>
 <!-- Live Dynamic Equalizer Bars under Flower -->
-<div class="flex items-end justify-center gap-1.5 h-9 my-3 px-6 max-w-xs w-full" id="heroSpectrumVisualizer">
+<div class="flex items-end justify-center gap-1.5 h-7 sm:h-9 my-2 sm:my-3 px-4 sm:px-6 max-w-[230px] sm:max-w-xs w-full" id="heroSpectrumVisualizer">
 <!-- 14 Spectrum Bars generated in JS -->
 </div>
 <!-- Headline -->
-<h1 class="text-4xl sm:text-6xl md:text-7xl font-black tracking-tight max-w-4xl my-2">
+<h1 class="text-[26px] leading-[1.15] sm:text-5xl md:text-6xl lg:text-7xl font-black tracking-tight max-w-4xl my-2 px-1">
         Makes Your Emotions <span class="text-theme-secondary">Bloom</span> In <span class="text-theme-primary">Pure Sound</span>
 </h1>
-<p class="max-w-2xl text-gray-400 text-sm sm:text-base leading-relaxed mb-8">
-        Designed for high-resolution lossless FLAC and DSD formats. Built with cooperative 120Hz display locking, 3D Binaural Spatializer, Solfeggio 528Hz Sacred bio-mixers, and parabolic kinetic edge gestures.
+<p class="max-w-2xl text-gray-400 text-xs sm:text-base leading-relaxed mb-6 sm:mb-8 px-2">
+        Designed for high-resolution lossless FLAC &amp; DSD playback plus built-in YouTube MP3 downloads with full account sign-in. Powered by 120Hz display locking, 3D Binaural Spatializer, Solfeggio 528Hz bio-mixers, and kinetic edge gestures.
       </p>
 <!-- Action Buttons -->
-<div class="flex flex-wrap items-center justify-center gap-4">
+<div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 sm:gap-4 w-full max-w-sm sm:max-w-none">
 <!-- Prominent Audiophile Jewel Download Button -->
-<a class="jewel-download-glow px-8 py-4 rounded-2xl text-black font-black text-sm uppercase tracking-wider transition-all flex items-center gap-3.5 group" href="#download">
-<div class="w-8 h-8 rounded-xl bg-black/20 flex items-center justify-center text-black">
-<svg class="w-5 h-5 fill-current" viewbox="0 0 24 24">
+<a class="jewel-download-glow px-5 sm:px-8 py-3.5 sm:py-4 rounded-2xl text-black font-black text-xs sm:text-sm uppercase tracking-wider transition-all flex items-center justify-center gap-2.5 sm:gap-3.5 group" href="#download" id="heroDownloadBtn">
+<div class="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-black/20 flex items-center justify-center text-black flex-shrink-0">
+<svg class="w-4 h-4 sm:w-5 sm:h-5 fill-current" viewbox="0 0 24 24">
 <path d="M17.523 15.3414c-.5511 0-.9993-.4486-.9993-1.0003 0-.551.4482-.9993.9993-.9993.5518 0 1.0004.4483 1.0004.9993 0 .5517-.4486 1.0003-1.0004 1.0003m-11.046 0c-.5511 0-.9993-.4486-.9993-1.0003 0-.551.4482-.9993.9993-.9993.5518 0 1.0004.4483 1.0004.9993 0 .5517-.4486 1.0003-1.0004 1.0003m11.4045-6.02l1.9973-3.4592a.416.416 0 00-.1521-.5676.416.416 0 00-.5682.1527l-2.0223 3.5029c-1.6114-.7377-3.4357-1.1578-5.3862-1.1578-1.9505 0-3.7748.4201-5.3862 1.1578L4.3417 5.4473a.4157.4157 0 00-.5682-.1527.416.416 0 00-.1521.5676l1.9973 3.4592C2.6889 10.9785 1 14.1952 1 17.8427h22c0-3.6475-1.6889-6.8642-4.6185-8.5213"></path>
 </svg>
 </div>
 <div class="text-left leading-tight">
-<span class="block text-[10px] font-mono tracking-widest text-black/80 font-bold">BIT-PERFECT AUDIO MASTER</span>
-<span class="text-base font-black tracking-wide">Download for Android</span>
+<span class="block text-[9px] sm:text-[10px] font-mono tracking-widest text-black/80 font-bold">UNIVERSAL AUDIO MASTER</span>
+<span class="text-sm sm:text-base font-black tracking-wide">Download for Android</span>
 </div>
-<span class="text-[10px] font-mono px-2 py-1 rounded bg-black/25 text-black font-extrabold tracking-tight ml-1">v3.2.1 • 9-15+</span>
+<span class="text-[9.5px] sm:text-[10px] font-mono px-2 py-1 rounded bg-black/25 text-black font-extrabold tracking-tight ml-1 flex-shrink-0" id="heroApkMetaBadge">v3.2.3 • 247.4 MB</span>
 </a>
 <!-- Petal Themes Button -->
-<a class="px-7 py-4 rounded-2xl glass-panel text-white font-bold text-xs uppercase tracking-wider hover:border-theme-primary transition-all flex items-center gap-2.5" href="#gesturesDemo">
-<svg class="w-4 h-4 fill-current text-cyan-400" viewbox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 14.5v-9l6 4.5-6 4.5z"></path></svg>
+<a class="px-5 sm:px-7 py-3.5 sm:py-4 rounded-2xl glass-panel text-white font-bold text-xs uppercase tracking-wider hover:border-theme-primary transition-all flex items-center justify-center gap-2.5" href="#gesturesDemo">
+<svg class="w-4 h-4 fill-current text-cyan-400 flex-shrink-0" viewbox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 14.5v-9l6 4.5-6 4.5z"></path></svg>
 <span>Test Kinetic Arch Gestures</span>
 </a>
 </div>
@@ -989,29 +1093,29 @@
 <!-- ========================================================================= -->
 <!-- 8. PETAL SPECTRAL THEMES SECTION -->
 <!-- ========================================================================= -->
-<section class="py-14 px-6 max-w-7xl mx-auto w-full" id="petalThemes">
-<div class="glass-panel p-6 sm:p-8 rounded-3xl border-theme-primary transition-all duration-300">
-<div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6 pb-4 border-b border-white/10">
+<section class="py-8 sm:py-14 px-3.5 sm:px-6 max-w-7xl mx-auto w-full" id="petalThemes">
+<div class="glass-panel p-4 sm:p-8 rounded-2xl sm:rounded-3xl border-theme-primary transition-all duration-300">
+<div class="flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4 mb-5 sm:mb-6 pb-4 border-b border-white/10">
 <div>
-<div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/5 border border-white/10 text-xs font-mono text-theme-primary font-bold uppercase mb-2">
-<span class="w-2 h-2 rounded-full bg-theme-primary animate-ping"></span>
-              Live Dynamic Palette &amp; Real-Time Audiophile Synthesizer
+<div class="inline-flex items-center gap-2 px-2.5 sm:px-3 py-1 rounded-full bg-white/5 border border-white/10 text-[10px] sm:text-xs font-mono text-theme-primary font-bold uppercase mb-2">
+<span class="w-2 h-2 rounded-full bg-theme-primary animate-ping flex-shrink-0"></span>
+              Live Dynamic Palette &amp; Audio Synthesizer
             </div>
-<h2 class="text-2xl sm:text-3xl font-black text-white">Petal Spectral <span class="text-theme-primary">Themes</span> &amp; <span class="text-theme-secondary">Audio Samples</span></h2>
+<h2 class="text-xl sm:text-3xl font-black text-white">Petal Spectral <span class="text-theme-primary">Themes</span> &amp; <span class="text-theme-secondary">Audio Samples</span></h2>
 <p class="text-xs sm:text-sm text-gray-400 mt-1">Tap any signature petal below to synthesize a real-time Web Audio API harmonic chord tuned to its distinct frequency while morphing the page theme!</p>
 </div>
-<div class="text-left md:text-right flex flex-col md:items-end gap-1">
+<div class="text-left md:text-right flex flex-col md:items-end gap-0.5 sm:gap-1">
 <div class="flex items-center gap-2">
 <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
 <span class="text-[10px] font-mono text-emerald-400 font-bold tracking-wider uppercase">AUDIO PREVIEW ACTIVE</span>
 </div>
-<span class="text-xs font-mono text-gray-400 block">CURRENT APPLIED PETAL:</span>
-<span class="text-sm font-mono font-black text-theme-primary uppercase" id="currentThemeBadge">Lotus Mood (Default)</span>
+<span class="text-[10px] sm:text-xs font-mono text-gray-400 block">CURRENT APPLIED PETAL:</span>
+<span class="text-xs sm:text-sm font-mono font-black text-theme-primary uppercase" id="currentThemeBadge">Lotus Mood (Default)</span>
 <span class="text-[10px] font-mono text-gray-400" id="currentToneBadge">528Hz Solfeggio Miracle Chord</span>
 </div>
 </div>
 <!-- Theme Grid -->
-<div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3">
+<div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2 sm:gap-3">
 <!-- 1. Lotus Mood (Default) -->
 <button class="theme-card relative p-3 rounded-2xl bg-surfaceContainerLow border-2 border-theme-primary flex flex-col items-center text-center transition-all hover:scale-105 group" data-theme="lotus_mood" onclick="applyPetalTheme('lotus_mood')">
 <div class="absolute top-2 right-2 flex items-end gap-0.5 h-3 opacity-90" title="Audio Sample Ready">
@@ -1161,18 +1265,59 @@
 </section>
 
 <!-- ========================================================================= -->
-<!-- 9. CORE AUDIOPHILE FEATURES (3D SPATIALIZER, 432HZ, CALIBRATED CROSSFADE) -->
+<!-- 9. CORE AUDIOPHILE FEATURES & YOUTUBE MUSIC MP3 SANCTUARY                 -->
 <!-- ========================================================================= -->
-<section class="py-12 px-6 max-w-7xl mx-auto w-full" id="features">
-<div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-<!-- 3D Binaural Spatializer -->
-<div class="glass-panel p-6 rounded-3xl border border-white/10 hover:border-theme-primary transition-all">
-<div class="w-11 h-11 rounded-2xl bg-white/5 border border-white/15 flex items-center justify-center text-theme-primary mb-4">
-<svg class="w-6 h-6" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 100-6 3 3 0 000 6z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>
+<section class="py-8 sm:py-12 px-3.5 sm:px-6 max-w-7xl mx-auto w-full space-y-5 sm:space-y-6" id="features">
+<!-- Featured Spotlight: YouTube Music & MP3 Sanctuary (New in v3.2.3) -->
+<div class="glass-panel p-5 sm:p-8 rounded-2xl sm:rounded-3xl border border-rose-500/40 hover:border-theme-primary transition-all relative overflow-hidden" id="youtubeSanctuary">
+  <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-5 sm:gap-8">
+    <div class="max-w-2xl">
+      <div class="inline-flex items-center gap-2 px-2.5 sm:px-3 py-1 rounded-full bg-rose-500/15 text-rose-400 border border-rose-500/35 font-mono text-[10px] font-bold uppercase mb-3">
+        <span class="w-2 h-2 rounded-full bg-rose-400 animate-ping"></span>
+        NEW IN v3.2.3 • YOUTUBE MUSIC &amp; MP3 SANCTUARY
+      </div>
+      <h3 class="text-xl sm:text-3xl font-black text-white tracking-tight">
+        Stream YouTube, Sign In &amp; <span class="text-theme-primary">Download Favorite Songs in MP3</span>
+      </h3>
+      <p class="text-xs sm:text-sm text-gray-300 mt-2 leading-relaxed">
+        Access YouTube directly inside Lotus Player—dynamically styled to match your active Petal Theme. Sign in with your personal YouTube/Google account to browse your playlists, subscriptions, and liked music videos, then convert and save any favorite track straight to high-compatibility <strong>MP3 (up to 320 kbps)</strong> with embedded ID3 tags and album art in your offline Vault.
+      </p>
+    </div>
+    <div class="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 gap-2.5 sm:gap-3 w-full lg:w-72 flex-shrink-0">
+      <div class="px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/10 flex items-center gap-2.5">
+        <span class="text-base flex-shrink-0">🔐</span>
+        <div class="text-[11px] font-mono leading-tight">
+          <span class="text-white font-bold block">YouTube Account Sign-In</span>
+          <span class="text-theme-primary text-[9px] font-bold">Liked Songs &amp; Playlists</span>
+        </div>
+      </div>
+      <div class="px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/10 flex items-center gap-2.5">
+        <span class="text-base flex-shrink-0">🎵</span>
+        <div class="text-[11px] font-mono leading-tight">
+          <span class="text-white font-bold block">128–320 kbps MP3</span>
+          <span class="text-theme-secondary text-[9px] font-bold">FFmpeg + Auto ID3 Artwork</span>
+        </div>
+      </div>
+      <div class="px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/10 flex items-center gap-2.5">
+        <span class="text-base flex-shrink-0">📁</span>
+        <div class="text-[11px] font-mono leading-tight">
+          <span class="text-white font-bold block">Instant Offline Vault</span>
+          <span class="text-emerald-400 text-[9px] font-bold">Plays With 10-Band DSP</span>
+        </div>
+      </div>
+    </div>
+  </div>
 </div>
-<div class="flex items-center justify-between mb-2">
-<h3 class="text-lg font-bold text-white">3D Binaural <span class="text-theme-primary">Spatializer</span></h3>
-<span class="text-[8px] font-mono font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400">HARDWARE BOUND</span>
+
+<div class="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
+<!-- 3D Binaural Spatializer -->
+<div class="glass-panel p-5 sm:p-6 rounded-2xl sm:rounded-3xl border border-white/10 hover:border-theme-primary transition-all">
+<div class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-white/5 border border-white/15 flex items-center justify-center text-theme-primary mb-3 sm:mb-4">
+<svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 100-6 3 3 0 000 6z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>
+</div>
+<div class="flex items-center justify-between gap-2 mb-2">
+<h3 class="text-base sm:text-lg font-bold text-white">3D Binaural <span class="text-theme-primary">Spatializer</span></h3>
+<span class="text-[8px] font-mono font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 flex-shrink-0">HARDWARE BOUND</span>
 </div>
 <p class="text-xs text-gray-400 leading-relaxed">
             Interactive 2D acoustic stage positioning. Simulates human interaural time delay (ITD) and room acoustics (Studio, Concert Hall, Jazz Club, Open Air) without stereo fatigue.
@@ -1183,13 +1328,13 @@
 </div>
 </div>
 <!-- 432Hz & 528Hz Sacred Resonator -->
-<div class="glass-panel p-6 rounded-3xl border border-white/10 hover:border-theme-secondary transition-all">
-<div class="w-11 h-11 rounded-2xl bg-white/5 border border-white/15 flex items-center justify-center text-theme-secondary mb-4">
-<svg class="w-6 h-6" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path d="M13 10V3L4 14h7v7l9-11h-7z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>
+<div class="glass-panel p-5 sm:p-6 rounded-2xl sm:rounded-3xl border border-white/10 hover:border-theme-secondary transition-all">
+<div class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-white/5 border border-white/15 flex items-center justify-center text-theme-secondary mb-3 sm:mb-4">
+<svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path d="M13 10V3L4 14h7v7l9-11h-7z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>
 </div>
-<div class="flex items-center justify-between mb-2">
-<h3 class="text-lg font-bold text-white">432Hz &amp; 528Hz <span class="text-theme-secondary">Sacred Resonator</span></h3>
-<span class="text-[8px] font-mono font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-400">VERDI PITCH</span>
+<div class="flex items-center justify-between gap-2 mb-2">
+<h3 class="text-base sm:text-lg font-bold text-white">432Hz &amp; 528Hz <span class="text-theme-secondary">Sacred Resonator</span></h3>
+<span class="text-[8px] font-mono font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-400 flex-shrink-0">VERDI PITCH</span>
 </div>
 <p class="text-xs text-gray-400 leading-relaxed">
             Real-time global harmonic phase alignment at 432.0/440.0 ratio with circadian isochronic bio-modulation (Theta 6.0Hz, Alpha 10Hz) and gentle pink/brown noise masking.
@@ -1200,13 +1345,13 @@
 </div>
 </div>
 <!-- Calibrated Outro-Only Crossfade -->
-<div class="glass-panel p-6 rounded-3xl border border-white/10 hover:border-amber-400 transition-all">
-<div class="w-11 h-11 rounded-2xl bg-white/5 border border-white/15 flex items-center justify-center text-amber-400 mb-4">
-<svg class="w-6 h-6" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>
+<div class="glass-panel p-5 sm:p-6 rounded-2xl sm:rounded-3xl border border-white/10 hover:border-amber-400 transition-all">
+<div class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-white/5 border border-white/15 flex items-center justify-center text-amber-400 mb-3 sm:mb-4">
+<svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>
 </div>
-<div class="flex items-center justify-between mb-2">
-<h3 class="text-lg font-bold text-white">Calibrated Outro <span class="text-theme-primary">Crossfade</span></h3>
-<span class="text-[8px] font-mono font-bold px-2 py-0.5 rounded bg-pink-500/20 text-pink-400">ZERO MUTING</span>
+<div class="flex items-center justify-between gap-2 mb-2">
+<h3 class="text-base sm:text-lg font-bold text-white">Calibrated Outro <span class="text-theme-primary">Crossfade</span></h3>
+<span class="text-[8px] font-mono font-bold px-2 py-0.5 rounded bg-pink-500/20 text-pink-400 flex-shrink-0">ZERO MUTING</span>
 </div>
 <p class="text-xs text-gray-400 leading-relaxed">
             Outgoing song fades down smoothly (1.0 → 0.0) while the incoming song starts immediately at full 100% volume with zero ducking, preventing silent track starts when scrubbing.
@@ -1222,41 +1367,41 @@
 <!-- ========================================================================= -->
 <!-- 10. NEW KINETIC BEZEL GESTURES DEMO & INTERACTIVE ON-SCREEN CONTROLS -->
 <!-- ========================================================================= -->
-<section class="py-12 px-6 max-w-7xl mx-auto w-full" id="gesturesDemo">
-<div class="glass-panel p-6 sm:p-8 rounded-3xl border border-white/10 shadow-2xl relative overflow-hidden">
+<section class="py-8 sm:py-12 px-3.5 sm:px-6 max-w-7xl mx-auto w-full" id="gesturesDemo">
+<div class="glass-panel p-4 sm:p-8 rounded-2xl sm:rounded-3xl border border-white/10 shadow-2xl relative overflow-hidden">
 <!-- Ambient background glow behind demo -->
 <div class="absolute -right-20 -bottom-20 w-80 h-80 rounded-full filter blur-3xl opacity-20 pointer-events-none" style="background: radial-gradient(circle, var(--kinetic-magenta), transparent 70%);"></div>
 <div class="absolute -left-20 -top-20 w-80 h-80 rounded-full filter blur-3xl opacity-20 pointer-events-none" style="background: radial-gradient(circle, var(--kinetic-cyan), transparent 70%);"></div>
 
-<div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6 pb-4 border-b border-white/10">
+<div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4 mb-5 sm:mb-6 pb-4 border-b border-white/10">
   <div>
-    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-theme-primary/10 border border-theme-primary/30 text-xs font-mono font-bold uppercase mb-2">
-      <span class="w-2 h-2 rounded-full bg-cyan-400 animate-ping"></span>
-      <span class="text-theme-primary">120 FPS Parabolic Trumpet Horn</span> &amp; <span class="text-theme-secondary">Snapback Target Architecture</span>
+    <div class="inline-flex items-center gap-2 px-2.5 sm:px-3 py-1 rounded-full bg-theme-primary/10 border border-theme-primary/30 text-[10px] sm:text-xs font-mono font-bold uppercase mb-2 flex-wrap">
+      <span class="w-2 h-2 rounded-full bg-cyan-400 animate-ping flex-shrink-0"></span>
+      <span class="text-theme-primary">120 FPS Parabolic Trumpet Horn</span> &amp; <span class="text-theme-secondary">Snapback Target</span>
     </div>
-    <h3 class="text-2xl sm:text-3xl font-black text-white flex items-center gap-2">
+    <h3 class="text-xl sm:text-3xl font-black text-white flex items-center gap-2">
       <span>🖐️ Kinetic Edge Gestures <span class="text-theme-primary">Demonstration</span></span>
     </h3>
     <p class="text-xs sm:text-sm text-gray-400 mt-1">
       Interact with the live simulation below or <strong>drag inward from either edge of your screen</strong> at any time to experience the fluid kinetic deflection!
     </p>
   </div>
-  <div class="flex items-center gap-3 text-xs font-mono">
+  <div class="flex flex-wrap items-center gap-2 text-[10px] sm:text-xs font-mono">
     <span class="px-2.5 py-1 rounded-lg bg-cyan-500/15 border border-cyan-400/40 text-cyan-300 font-bold">LEFT: SOURCE / BACK</span>
-    <span class="text-gray-500">•</span>
+    <span class="text-gray-500 hidden sm:inline">•</span>
     <span class="px-2.5 py-1 rounded-lg bg-pink-500/15 border border-pink-500/40 text-pink-300 font-bold">RIGHT: RETURN / NEXT</span>
   </div>
 </div>
 
 <!-- Interactive Live Gesture Simulator Cards -->
-<div class="grid grid-cols-1 lg:grid-cols-2 gap-6 relative z-10">
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 relative z-10">
   <!-- Left Edge Gesture Simulator (Cyan #00F2FE) -->
-  <div class="p-5 rounded-2xl bg-surfaceContainerLow border border-cyan-500/40 shadow-xl flex flex-col justify-between">
+  <div class="p-4 sm:p-5 rounded-2xl bg-surfaceContainerLow border border-cyan-500/40 shadow-xl flex flex-col justify-between">
     <div>
-      <div class="flex items-center justify-between mb-3">
-        <div class="flex items-center gap-2.5">
-          <div class="w-3 h-3 rounded-full bg-cyan-400 shadow-[0_0_8px_#00F2FE]"></div>
-          <span class="text-xs font-mono font-black text-cyan-300 tracking-wider uppercase">LEFT BEZEL KINETIC ARCH</span>
+      <div class="flex items-center justify-between gap-2 mb-3 flex-wrap">
+        <div class="flex items-center gap-2">
+          <div class="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-cyan-400 shadow-[0_0_8px_#00F2FE]"></div>
+          <span class="text-[11px] sm:text-xs font-mono font-black text-cyan-300 tracking-wider uppercase">LEFT BEZEL KINETIC ARCH</span>
         </div>
         <span class="text-[9px] font-mono px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-200 border border-cyan-500/30 font-bold">SOURCE // BACK</span>
       </div>
@@ -1265,7 +1410,7 @@
       </p>
       
       <!-- Interactive Slider Control -->
-      <div class="p-3.5 rounded-xl bg-black/40 border border-white/10 mb-4">
+      <div class="p-3 sm:p-3.5 rounded-xl bg-black/40 border border-white/10 mb-4">
         <div class="flex items-center justify-between text-[10px] font-mono text-gray-400 mb-2">
           <span>DRAG DEFLECTION (DX)</span>
           <span class="text-cyan-400 font-black" id="leftDemoVal">PULL: 65% (LATCHED)</span>
@@ -1274,23 +1419,23 @@
       </div>
     </div>
 
-    <div class="flex items-center gap-3">
-      <button class="flex-1 py-3 px-4 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-400/50 font-mono font-bold text-xs flex items-center justify-center gap-2 transition-all hover:scale-[1.02]" onclick="simulateKineticEdge('left')">
+    <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3">
+      <button class="flex-1 py-2.5 sm:py-3 px-3.5 sm:px-4 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-400/50 font-mono font-bold text-[11px] sm:text-xs flex items-center justify-center gap-2 transition-all hover:scale-[1.02]" onclick="simulateKineticEdge('left')">
         <span>⚡ Test Left Kinetic Pull</span>
       </button>
-      <button class="py-3 px-4 rounded-xl bg-cyan-400 text-black font-black font-mono text-xs hover:bg-cyan-300 transition-all shadow-[0_0_15px_rgba(0,242,254,0.5)]" onclick="executeSnapback('left')">
+      <button class="py-2.5 sm:py-3 px-4 rounded-xl bg-cyan-400 text-black font-black font-mono text-[11px] sm:text-xs hover:bg-cyan-300 transition-all shadow-[0_0_15px_rgba(0,242,254,0.5)]" onclick="executeSnapback('left')">
         EXECUTE →
       </button>
     </div>
   </div>
 
   <!-- Right Edge Gesture Simulator (Magenta #FF007F) -->
-  <div class="p-5 rounded-2xl bg-surfaceContainerLow border border-pink-500/40 shadow-xl flex flex-col justify-between">
+  <div class="p-4 sm:p-5 rounded-2xl bg-surfaceContainerLow border border-pink-500/40 shadow-xl flex flex-col justify-between">
     <div>
-      <div class="flex items-center justify-between mb-3">
-        <div class="flex items-center gap-2.5">
-          <div class="w-3 h-3 rounded-full bg-pink-500 shadow-[0_0_8px_#FF007F]"></div>
-          <span class="text-xs font-mono font-black text-pink-300 tracking-wider uppercase">RIGHT BEZEL KINETIC ARCH</span>
+      <div class="flex items-center justify-between gap-2 mb-3 flex-wrap">
+        <div class="flex items-center gap-2">
+          <div class="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-pink-500 shadow-[0_0_8px_#FF007F]"></div>
+          <span class="text-[11px] sm:text-xs font-mono font-black text-pink-300 tracking-wider uppercase">RIGHT BEZEL KINETIC ARCH</span>
         </div>
         <span class="text-[9px] font-mono px-2 py-0.5 rounded bg-pink-500/20 text-pink-200 border border-pink-500/30 font-bold">RETURN // NEXT</span>
       </div>
@@ -1299,7 +1444,7 @@
       </p>
 
       <!-- Interactive Slider Control -->
-      <div class="p-3.5 rounded-xl bg-black/40 border border-white/10 mb-4">
+      <div class="p-3 sm:p-3.5 rounded-xl bg-black/40 border border-white/10 mb-4">
         <div class="flex items-center justify-between text-[10px] font-mono text-gray-400 mb-2">
           <span>DRAG DEFLECTION (DX)</span>
           <span class="text-pink-400 font-black" id="rightDemoVal">PULL: 75% (LATCHED)</span>
@@ -1308,11 +1453,11 @@
       </div>
     </div>
 
-    <div class="flex items-center gap-3">
-      <button class="flex-1 py-3 px-4 rounded-xl bg-pink-500/20 hover:bg-pink-500/30 text-pink-300 border border-pink-500/50 font-mono font-bold text-xs flex items-center justify-center gap-2 transition-all hover:scale-[1.02]" onclick="simulateKineticEdge('right')">
+    <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3">
+      <button class="flex-1 py-2.5 sm:py-3 px-3.5 sm:px-4 rounded-xl bg-pink-500/20 hover:bg-pink-500/30 text-pink-300 border border-pink-500/50 font-mono font-bold text-[11px] sm:text-xs flex items-center justify-center gap-2 transition-all hover:scale-[1.02]" onclick="simulateKineticEdge('right')">
         <span>⚡ Test Right Kinetic Pull</span>
       </button>
-      <button class="py-3 px-4 rounded-xl bg-pink-500 text-black font-black font-mono text-xs hover:bg-pink-400 transition-all shadow-[0_0_15px_rgba(255,0,127,0.5)]" onclick="executeSnapback('right')">
+      <button class="py-2.5 sm:py-3 px-4 rounded-xl bg-pink-500 text-black font-black font-mono text-[11px] sm:text-xs hover:bg-pink-400 transition-all shadow-[0_0_15px_rgba(255,0,127,0.5)]" onclick="executeSnapback('right')">
         EXECUTE →
       </button>
     </div>
@@ -1324,61 +1469,61 @@
 <!-- ========================================================================= -->
 <!-- 11. DEDICATED AUDIOPHILE APK DOWNLOAD CTA SECTION -->
 <!-- ========================================================================= -->
-<section class="py-12 px-6 max-w-7xl mx-auto w-full" id="download">
-<div class="relative p-8 sm:p-12 rounded-3xl bg-gradient-to-br from-[#120B20] via-surfaceContainerLow to-[#07090E] border-2 border-theme-primary/50 overflow-hidden shadow-2xl">
+<section class="py-8 sm:py-12 px-3.5 sm:px-6 max-w-7xl mx-auto w-full" id="download">
+<div class="relative p-5 sm:p-10 lg:p-12 rounded-2xl sm:rounded-3xl bg-gradient-to-br from-[#120B20] via-surfaceContainerLow to-[#07090E] border-2 border-theme-primary/50 overflow-hidden shadow-2xl">
 <!-- Glowing Ambient Accents Behind Download Card -->
 <div class="absolute -right-16 -top-16 w-80 h-80 rounded-full filter blur-3xl opacity-30 pointer-events-none" style="background: radial-gradient(circle, var(--color-primary), transparent 70%);"></div>
 <div class="absolute -left-16 -bottom-16 w-80 h-80 rounded-full filter blur-3xl opacity-20 pointer-events-none" style="background: radial-gradient(circle, var(--color-secondary), transparent 70%);"></div>
-<div class="relative z-10 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-8">
+<div class="relative z-10 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6 sm:gap-8">
 <div class="max-w-2xl">
-<div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-theme-primary/20 text-theme-primary border border-theme-primary/40 font-mono text-[10px] font-bold uppercase mb-4">
+<div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-theme-primary/20 text-theme-primary border border-theme-primary/40 font-mono text-[10px] font-bold uppercase mb-3 sm:mb-4">
 <span class="w-2 h-2 rounded-full bg-theme-primary animate-ping"></span>
-              OFFICIAL ANDROID AUDIOPHILE BUILD
+              OFFICIAL ANDROID UNIVERSAL BUILD
             </div>
-<h3 class="text-3xl sm:text-4xl font-black text-white tracking-tight">Experience Lotus Player on <span class="text-theme-secondary">Android</span></h3>
-<p class="text-sm text-gray-300 mt-3 leading-relaxed">
-              Install the high-resolution direct-to-DAC lossless build. Equipped with ALSA hardware bypass, 384kHz DSD512 bit-perfect transport, cooperative 120Hz display refresh locking, and zero background telemetry.
+<h3 class="text-2xl sm:text-4xl font-black text-white tracking-tight">Experience Lotus Player on <span class="text-theme-secondary">Android</span></h3>
+<p class="text-xs sm:text-sm text-gray-300 mt-2.5 sm:mt-3 leading-relaxed">
+              Install the Universal All-ABI release featuring YouTube Music sign-in &amp; MP3 converter, ALSA hardware bypass, 384kHz DSD512 bit-perfect transport, and cooperative 120Hz display refresh locking.
             </p>
 <!-- Verified Badges Grid -->
-<div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-6">
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3 mt-5 sm:mt-6">
 <div class="px-3.5 py-2 rounded-xl bg-white/5 border border-white/10 flex items-center gap-2.5">
-<div class="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34D399]"></div>
+<div class="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34D399] flex-shrink-0"></div>
 <div class="text-[11px] font-mono leading-tight">
-<span class="text-white font-bold block">Bit-Perfect APK</span>
-<span class="text-theme-primary text-[9px] font-bold">384kHz • DSD512</span>
+<span class="text-white font-bold block">YouTube → MP3</span>
+<span class="text-theme-primary text-[9px] font-bold">Account Sign-In + ID3</span>
 </div>
 </div>
 <div class="px-3.5 py-2 rounded-xl bg-white/5 border border-white/10 flex items-center gap-2.5">
-<div class="w-2 h-2 rounded-full bg-cyan-400 shadow-[0_0_8px_#22D3EE]"></div>
+<div class="w-2 h-2 rounded-full bg-cyan-400 shadow-[0_0_8px_#22D3EE] flex-shrink-0"></div>
 <div class="text-[11px] font-mono leading-tight">
 <span class="text-white font-bold block">120Hz VSYNC</span>
 <span class="text-theme-secondary text-[9px] font-bold">Zero-Jank Choreography</span>
 </div>
 </div>
 <div class="px-3.5 py-2 rounded-xl bg-white/5 border border-white/10 flex items-center gap-2.5">
-<div class="w-2 h-2 rounded-full bg-purple-400 shadow-[0_0_8px_#C084FC]"></div>
+<div class="w-2 h-2 rounded-full bg-purple-400 shadow-[0_0_8px_#C084FC] flex-shrink-0"></div>
 <div class="text-[11px] font-mono leading-tight">
 <span class="text-white font-bold block">Android 9 to 15+</span>
-<span class="text-theme-primary text-[9px] font-bold">Universal Arm64-v8a</span>
+<span class="text-theme-primary text-[9px] font-bold">Universal All-ABI APK</span>
 </div>
 </div>
 </div>
 </div>
 <!-- Download APK CTA Buttons Suite -->
-<div class="flex flex-col sm:flex-row lg:flex-col gap-3.5 w-full lg:w-auto flex-shrink-0">
-<a class="jewel-download-glow px-8 py-5 rounded-2xl text-black font-black text-sm uppercase tracking-wider transition-all flex items-center justify-center gap-3.5 shadow-2xl group" href="https://github.com/LotusPlayer/lotus_player/releases/latest/download/LotusPlayer_RiseAndBloom_v3.2.2.apk" id="downloadDirectApkBtn" download>
-<svg class="w-6 h-6 fill-current" viewbox="0 0 24 24">
+<div class="flex flex-col gap-3 w-full lg:w-auto flex-shrink-0">
+<a class="jewel-download-glow px-4 sm:px-8 py-3.5 sm:py-5 rounded-2xl text-black font-black text-xs sm:text-sm uppercase tracking-wider transition-all flex items-center justify-center gap-2.5 sm:gap-3.5 shadow-2xl group w-full" href="https://github.com/LotusPlayer/lotus_player/releases/latest/download/LotusPlayer_RiseAndBloom_v3.2.3.apk" id="downloadDirectApkBtn" download>
+<svg class="w-5 h-5 sm:w-6 sm:h-6 fill-current flex-shrink-0" viewbox="0 0 24 24">
 <path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM17 13l-5 5-5-5h3V9h4v4h3z"></path>
 </svg>
-<div class="text-left">
-<span class="block text-[10px] font-mono tracking-widest text-black/80 font-bold">DIRECT PRODUCTION APK</span>
-<span class="text-base font-black">Download Lotus Player APK</span>
+<div class="text-left min-w-0">
+<span class="block text-[9px] sm:text-[10px] font-mono tracking-widest text-black/80 font-bold">UNIVERSAL PRODUCTION APK</span>
+<span class="text-sm sm:text-base font-black block whitespace-nowrap">Download APK</span>
 </div>
-<span class="text-[10px] font-mono px-2 py-1 rounded bg-black/20 text-black font-bold ml-1">59 MB</span>
+<span class="text-[9.5px] sm:text-[10px] font-mono px-2 py-1 rounded bg-black/20 text-black font-bold ml-auto sm:ml-1 flex-shrink-0" id="apkSizeBadge">247.4 MB</span>
 </a>
-<div class="flex items-center justify-between px-3 text-[10px] font-mono text-gray-400">
+<div class="flex items-center justify-between px-2 sm:px-3 text-[10px] font-mono text-gray-400">
 <span>SHA-256 Verified Clean</span>
-<span class="text-emerald-400 font-bold">● Production v3.2.2</span>
+<span class="text-emerald-400 font-bold" id="downloadCardVersionBadge">● Production v3.2.3</span>
 </div>
 </div>
 </div>
@@ -1388,51 +1533,51 @@
 <!-- ========================================================================= -->
 <!-- 11.5 DIRECT AUDIOPHILE FEEDBACK & FEATURE REQUESTS SANCTUARY -->
 <!-- ========================================================================= -->
-<section class="py-12 px-6 max-w-4xl mx-auto w-full" id="feedback">
-  <div class="relative p-6 sm:p-10 rounded-3xl bg-gradient-to-br from-[#0E131E] via-[#070B14] to-[#04060A] border-2 border-theme-primary/45 shadow-[0_20px_60px_rgba(0,0,0,0.95),0_0_35px_rgba(var(--color-primary-rgb),0.25)] overflow-hidden">
+<section class="py-8 sm:py-12 px-3.5 sm:px-6 max-w-4xl mx-auto w-full" id="feedback">
+  <div class="relative p-4 sm:p-10 rounded-2xl sm:rounded-3xl bg-gradient-to-br from-[#0E131E] via-[#070B14] to-[#04060A] border-2 border-theme-primary/45 shadow-[0_20px_60px_rgba(0,0,0,0.95),0_0_35px_rgba(var(--color-primary-rgb),0.25)] overflow-hidden">
     <!-- Ambient Radial Glows -->
     <div class="absolute -right-20 -top-20 w-72 h-72 rounded-full filter blur-3xl opacity-25 pointer-events-none" style="background: radial-gradient(circle, var(--color-primary), transparent 70%);"></div>
     <div class="absolute -left-20 -bottom-20 w-72 h-72 rounded-full filter blur-3xl opacity-20 pointer-events-none" style="background: radial-gradient(circle, var(--color-secondary), transparent 70%);"></div>
 
     <div class="relative z-10">
       <!-- Section Header -->
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 sm:gap-4 mb-6 sm:mb-8">
         <div>
-          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-theme-primary/15 text-theme-primary border border-theme-primary/40 font-mono text-[10px] font-bold uppercase mb-3">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-theme-primary/15 text-theme-primary border border-theme-primary/40 font-mono text-[10px] font-bold uppercase mb-2.5 sm:mb-3">
             <span class="w-2 h-2 rounded-full bg-theme-secondary animate-pulse"></span>
             DIRECT CREATOR INBOX
           </div>
-          <h3 class="text-2xl sm:text-3xl font-black text-white tracking-tight">
+          <h3 class="text-xl sm:text-3xl font-black text-white tracking-tight">
             Share Your <span class="text-theme-primary">Feedback</span> &amp; <span class="text-theme-secondary">Feature Requests</span>
           </h3>
           <p class="text-xs sm:text-sm text-gray-300 mt-1.5 leading-relaxed">
-            Have a feature idea, DSP tuning request, or hardware DAC feedback? Send your thoughts directly to the developer at <strong class="text-theme-secondary font-mono">souljalazian@gmail.com</strong>.
+            Have a feature idea, DSP tuning request, or hardware DAC feedback? Send your thoughts directly to the developer at <strong class="text-theme-secondary font-mono whitespace-nowrap">souljalazian@gmail.com</strong>.
           </p>
         </div>
 
         <!-- Direct Email Pill Badge -->
-        <button type="button" onclick="copyFeedbackEmail()" class="self-start sm:self-center px-3.5 py-2 rounded-xl bg-theme-primary/10 border border-theme-primary/40 hover:border-theme-primary flex items-center gap-2 text-xs font-mono text-theme-primary hover:text-white transition-all group shadow-sm flex-shrink-0" title="Click to copy souljalazian@gmail.com">
-          <svg class="w-4 h-4 text-theme-primary group-hover:scale-110 transition-transform fill-current" viewBox="0 0 24 24">
+        <button type="button" onclick="copyFeedbackEmail()" class="self-start sm:self-center px-3 py-2 rounded-xl bg-theme-primary/10 border border-theme-primary/40 hover:border-theme-primary flex items-center gap-2 text-xs font-mono text-theme-primary hover:text-white transition-all group shadow-sm flex-shrink-0 max-w-full" title="Click to copy souljalazian@gmail.com">
+          <svg class="w-4 h-4 text-theme-primary group-hover:scale-110 transition-transform fill-current flex-shrink-0" viewBox="0 0 24 24">
             <path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/>
           </svg>
-          <span class="font-bold text-[11px] text-theme-primary group-hover:text-white">souljalazian@gmail.com</span>
-          <span class="text-[9px] px-1.5 py-0.5 rounded bg-theme-primary/20 text-theme-primary group-hover:bg-theme-primary group-hover:text-black font-bold transition-colors">COPY</span>
+          <span class="font-bold text-[11px] text-theme-primary group-hover:text-white truncate">souljalazian@gmail.com</span>
+          <span class="text-[9px] px-1.5 py-0.5 rounded bg-theme-primary/20 text-theme-primary group-hover:bg-theme-primary group-hover:text-black font-bold transition-colors flex-shrink-0">COPY</span>
         </button>
       </div>
 
       <!-- Feedback Form -->
-      <form id="lotusFeedbackForm" onsubmit="event.preventDefault(); sendFeedbackToGmail('client');" class="space-y-4">
+      <form id="lotusFeedbackForm" onsubmit="event.preventDefault(); sendFeedbackToGmail('client');" class="space-y-3.5 sm:space-y-4">
         <!-- 1. Category Dropdown Menu Field -->
         <div class="space-y-1.5">
-          <label class="block text-xs font-mono font-bold uppercase tracking-wider flex items-center justify-between text-gray-200">
+          <label class="text-[11px] sm:text-xs font-mono font-bold uppercase tracking-wider flex flex-wrap items-center justify-between gap-1.5 text-gray-200">
             <span class="flex items-center gap-2 text-theme-primary">
               <span class="w-2 h-2 rounded-full bg-theme-primary shadow-[0_0_8px_var(--color-primary)]"></span>
               Feedback Category Menu
             </span>
-            <span class="text-theme-secondary text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-theme-secondary/10 border border-theme-secondary/30">SELECT FIELD</span>
+            <span class="text-theme-secondary text-[9px] sm:text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-theme-secondary/10 border border-theme-secondary/30">SELECT FIELD</span>
           </label>
           <div class="relative">
-            <select id="feedbackCategory" class="w-full px-4 py-3.5 rounded-xl bg-black/60 border border-white/15 focus:border-theme-primary focus:ring-1 focus:ring-theme-primary text-white text-sm font-sans appearance-none cursor-pointer transition-colors outline-none pr-10">
+            <select id="feedbackCategory" class="w-full px-3.5 sm:px-4 py-2.5 sm:py-3.5 rounded-xl bg-black/60 border border-white/15 focus:border-theme-primary focus:ring-1 focus:ring-theme-primary text-white text-xs sm:text-sm font-sans appearance-none bg-none [background-image:none] cursor-pointer transition-colors outline-none pr-10">
               <option value="🌟 Feature Request (Audio Engine / UI Idea)" selected>🌟 Feature Request (New Audio Engine, DSP Preset or UI Idea)</option>
               <option value="🎧 Audiophile Feedback (Sound Quality / DAC / ALSA)">🎧 Audiophile Feedback (Sound Quality, DAC Pairing, ALSA Bypass)</option>
               <option value="🐛 Bug Report (Playback, Gestures, Performance)">🐛 Bug Report (Playback Hitch, Gesture Sensitivity, UI Glitch)</option>
@@ -1449,60 +1594,60 @@
         </div>
 
         <!-- 2. Dual Inputs: Sender Name & Email -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4">
           <div class="space-y-1.5">
-            <label class="block text-xs font-mono font-bold uppercase tracking-wider text-gray-200 flex items-center gap-2">
+            <label class="text-[11px] sm:text-xs font-mono font-bold uppercase tracking-wider text-gray-200 flex items-center gap-2">
               <span class="w-1.5 h-1.5 rounded-full bg-theme-primary shadow-[0_0_6px_var(--color-primary)]"></span>
-              <span class="text-theme-primary font-bold">Your Name / Audiophile Handle</span>
+              <span class="text-theme-primary font-bold">Your Name / Handle</span>
             </label>
-            <input type="text" id="feedbackName" placeholder="e.g. LotusVoyager" class="w-full px-4 py-3 rounded-xl bg-black/60 border border-white/15 focus:border-theme-primary focus:ring-1 focus:ring-theme-primary text-white text-sm transition-colors outline-none placeholder:text-gray-500">
+            <input type="text" id="feedbackName" placeholder="e.g. LotusVoyager" class="w-full px-3.5 sm:px-4 py-2.5 sm:py-3 rounded-xl bg-black/60 border border-white/15 focus:border-theme-primary focus:ring-1 focus:ring-theme-primary text-white text-xs sm:text-sm transition-colors outline-none placeholder:text-gray-500">
           </div>
           <div class="space-y-1.5">
-            <label class="block text-xs font-mono font-bold uppercase tracking-wider text-gray-200 flex items-center justify-between">
+            <label class="text-[11px] sm:text-xs font-mono font-bold uppercase tracking-wider text-gray-200 flex flex-wrap items-center justify-between gap-1.5">
               <span class="flex items-center gap-2">
                 <span class="w-1.5 h-1.5 rounded-full bg-theme-secondary shadow-[0_0_6px_var(--color-secondary)]"></span>
                 <span class="text-theme-secondary font-bold">Your Email (Optional)</span>
               </span>
-              <span class="text-theme-primary text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-theme-primary/10 border border-theme-primary/30">DIRECT REPLY</span>
+              <span class="text-theme-primary text-[9px] sm:text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-theme-primary/10 border border-theme-primary/30">DIRECT REPLY</span>
             </label>
-            <input type="email" id="feedbackEmail" placeholder="your.email@domain.com" class="w-full px-4 py-3 rounded-xl bg-black/60 border border-white/15 focus:border-theme-primary focus:ring-1 focus:ring-theme-primary text-white text-sm transition-colors outline-none placeholder:text-gray-500">
+            <input type="email" id="feedbackEmail" placeholder="your.email@domain.com" class="w-full px-3.5 sm:px-4 py-2.5 sm:py-3 rounded-xl bg-black/60 border border-white/15 focus:border-theme-primary focus:ring-1 focus:ring-theme-primary text-white text-xs sm:text-sm transition-colors outline-none placeholder:text-gray-500">
           </div>
         </div>
 
         <!-- 3. Subject Headline -->
         <div class="space-y-1.5">
-          <label class="block text-xs font-mono font-bold uppercase tracking-wider text-gray-200 flex items-center gap-2">
+          <label class="text-[11px] sm:text-xs font-mono font-bold uppercase tracking-wider text-gray-200 flex items-center gap-2">
             <span class="w-1.5 h-1.5 rounded-full bg-theme-primary shadow-[0_0_6px_var(--color-primary)]"></span>
             <span class="text-theme-primary font-bold">Headline / Subject</span>
           </label>
-          <input type="text" id="feedbackSubject" placeholder="Brief summary of your feedback or request" class="w-full px-4 py-3 rounded-xl bg-black/60 border border-white/15 focus:border-theme-primary focus:ring-1 focus:ring-theme-primary text-white text-sm transition-colors outline-none placeholder:text-gray-500">
+          <input type="text" id="feedbackSubject" placeholder="Brief summary of your feedback or request" class="w-full px-3.5 sm:px-4 py-2.5 sm:py-3 rounded-xl bg-black/60 border border-white/15 focus:border-theme-primary focus:ring-1 focus:ring-theme-primary text-white text-xs sm:text-sm transition-colors outline-none placeholder:text-gray-500">
         </div>
 
         <!-- 4. Message Content -->
         <div class="space-y-1.5">
-          <label class="block text-xs font-mono font-bold uppercase tracking-wider text-gray-200 flex items-center justify-between">
+          <label class="text-[11px] sm:text-xs font-mono font-bold uppercase tracking-wider text-gray-200 flex flex-wrap items-center justify-between gap-1.5">
             <span class="flex items-center gap-2 text-theme-secondary">
               <span class="w-2 h-2 rounded-full bg-theme-secondary shadow-[0_0_8px_var(--color-secondary)]"></span>
               <span class="text-theme-secondary font-bold">Feedback Details</span>
             </span>
-            <span class="text-theme-secondary text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-theme-secondary/10 border border-theme-secondary/30">DELIVERED TO SOULJALAZIAN@GMAIL.COM</span>
+            <span class="hidden sm:inline-block text-theme-secondary text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-theme-secondary/10 border border-theme-secondary/30">DELIVERED TO SOULJALAZIAN@GMAIL.COM</span>
           </label>
-          <textarea id="feedbackMessage" rows="4" placeholder="Write your ideas, device specs, DAC model, or questions here..." class="w-full px-4 py-3 rounded-xl bg-black/60 border border-white/15 focus:border-theme-primary focus:ring-1 focus:ring-theme-primary text-white text-sm transition-colors outline-none placeholder:text-gray-500 resize-y"></textarea>
+          <textarea id="feedbackMessage" rows="4" placeholder="Write your ideas, device specs, DAC model, or questions here..." class="w-full px-3.5 sm:px-4 py-2.5 sm:py-3 rounded-xl bg-black/60 border border-white/15 focus:border-theme-primary focus:ring-1 focus:ring-theme-primary text-white text-xs sm:text-sm transition-colors outline-none placeholder:text-gray-500 resize-y"></textarea>
         </div>
 
         <!-- 5. Action Buttons Suite (Themed Label Colors by Default) -->
-        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-2">
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3 pt-2">
           <!-- Primary Send Button -->
-          <button type="button" onclick="sendFeedbackToGmail('client')" class="flex-1 py-3.5 px-6 rounded-2xl btn-feedback-primary font-black text-xs sm:text-sm uppercase tracking-wider flex items-center justify-center gap-2.5 shadow-lg group">
-            <svg class="w-4 h-4 fill-current transition-transform group-hover:translate-x-0.5" viewBox="0 0 24 24">
+          <button type="button" onclick="sendFeedbackToGmail('client')" class="flex-1 py-3 sm:py-3.5 px-4 sm:px-6 rounded-2xl btn-feedback-primary font-black text-[11px] sm:text-sm uppercase tracking-wider flex items-center justify-center gap-2 sm:gap-2.5 shadow-lg group">
+            <svg class="w-4 h-4 fill-current transition-transform group-hover:translate-x-0.5 flex-shrink-0" viewBox="0 0 24 24">
               <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>
             </svg>
-            <span class="tracking-wider">SEND TO SOULJALAZIAN@GMAIL.COM</span>
+            <span class="tracking-wider truncate">SEND TO SOULJALAZIAN@GMAIL.COM</span>
           </button>
 
           <!-- Direct Gmail Web Button -->
-          <button type="button" onclick="sendFeedbackToGmail('web')" class="py-3.5 px-5 rounded-2xl btn-feedback-secondary text-xs font-mono font-bold uppercase tracking-wider flex items-center justify-center gap-2 shadow-sm group" title="Compose Directly in Gmail Web">
-            <svg class="w-4 h-4 fill-current transition-transform group-hover:scale-110" viewBox="0 0 24 24">
+          <button type="button" onclick="sendFeedbackToGmail('web')" class="py-3 sm:py-3.5 px-4 sm:px-5 rounded-2xl btn-feedback-secondary text-[11px] sm:text-xs font-mono font-bold uppercase tracking-wider flex items-center justify-center gap-2 shadow-sm group" title="Compose Directly in Gmail Web">
+            <svg class="w-4 h-4 fill-current transition-transform group-hover:scale-110 flex-shrink-0" viewBox="0 0 24 24">
               <path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/>
             </svg>
             <span class="tracking-wider">OPEN IN GMAIL WEB</span>
@@ -1511,9 +1656,9 @@
       </form>
 
       <!-- Trust & Privacy Footnote -->
-      <div class="flex items-center justify-between text-[10px] font-mono text-gray-500 mt-4 pt-3 border-t border-white/5">
+      <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-1.5 text-[10px] font-mono text-gray-500 mt-4 pt-3 border-t border-white/5">
         <span class="flex items-center gap-2">
-          <span class="w-2 h-2 rounded-full bg-theme-primary shadow-[0_0_6px_var(--color-primary)]"></span>
+          <span class="w-2 h-2 rounded-full bg-theme-primary shadow-[0_0_6px_var(--color-primary)] flex-shrink-0"></span>
           Direct routing to <strong class="text-theme-primary font-bold">souljalazian@gmail.com</strong>
         </span>
         <span class="text-theme-secondary/80">Zero intermediate telemetry or 3rd-party tracking</span>
@@ -1522,13 +1667,13 @@
   </div>
 </section>
 
-<!-- Space for fixed bottom deck -->
-<div class="h-36"></div>
+<!-- Visual breathing spacer above footer -->
+<div class="h-6 sm:h-10"></div>
 
 <!-- ========================================================================= -->
 <!-- 12. 3D QUANTUM FLIP IN/OUT MAGNIFICENT AUDIOPHILE BOTTOM DECK -->
 <!-- ========================================================================= -->
-<div class="fixed bottom-0 left-0 right-0 z-40 px-3 sm:px-4 pb-3 sm:pb-4 pointer-events-auto deck-3d-stage">
+<div class="fixed bottom-0 left-0 right-0 z-40 px-2.5 sm:px-4 pb-2.5 sm:pb-4 pointer-events-auto deck-3d-stage">
   <div class="max-w-4xl mx-auto flex flex-col items-center">
     
     <!-- Sculpted Beveled Collapse/Expand Tab Handle -->
@@ -1540,11 +1685,11 @@
 
     <!-- 3D Flip In/Out Capsule Console -->
     <div class="deck-flip-container deck-expanded w-full" id="magnificentDeckWrapper">
-      <div class="p-3 sm:p-4 rounded-3xl bg-[#070B14] border-2 border-theme-primary/60 shadow-[0_16px_45px_rgba(0,0,0,0.95),0_0_30px_rgba(var(--color-primary-rgb),0.35),0_0_40px_rgba(var(--color-secondary-rgb),0.2)] transition-colors" id="magnificentDeckBody">
-        <div class="flex items-center justify-between gap-3 sm:gap-4">
+      <div class="p-2.5 sm:p-4 rounded-2xl sm:rounded-3xl bg-[#070B14] border-2 border-theme-primary/60 shadow-[0_16px_45px_rgba(0,0,0,0.95),0_0_30px_rgba(var(--color-primary-rgb),0.35),0_0_40px_rgba(var(--color-secondary-rgb),0.2)] transition-colors" id="magnificentDeckBody">
+        <div class="flex items-center justify-between gap-2 sm:gap-4">
           
           <!-- 1. Vinyl Turntable Concentric Artwork Stage -->
-          <div class="relative w-12 h-12 flex-shrink-0 cursor-pointer group" onclick="togglePlayPause()" title="Play / Pause">
+          <div class="relative w-9 h-9 sm:w-12 sm:h-12 flex-shrink-0 cursor-pointer group" onclick="togglePlayPause()" title="Play / Pause">
             <!-- Pulsing Aura -->
             <div class="absolute inset-0 rounded-full filter blur-md opacity-75 group-hover:opacity-100 transition-opacity" style="background: radial-gradient(circle, var(--color-primary), var(--color-secondary));"></div>
             <!-- Outer Vinyl Ring -->
@@ -1558,45 +1703,45 @@
           <!-- 2. Title, Live Waveform, Codec & Dual Monospace Time -->
           <div class="min-w-0 flex-1">
             <div class="flex items-center gap-2">
-              <span class="text-sm font-bold text-white truncate" id="deckSongTitle">Resonance of Bloom (Lotus Mood 528Hz)</span>
+              <span class="text-xs sm:text-sm font-bold text-white truncate" id="deckSongTitle">Resonance of Bloom (Lotus Mood 528Hz)</span>
               <!-- Live Dancing Equalizer Micro-Waveform -->
-              <div class="flex items-end gap-0.5 h-3 flex-shrink-0" id="deckLiveWaveform">
+              <div class="hidden sm:flex items-end gap-0.5 h-3 flex-shrink-0" id="deckLiveWaveform">
                 <span class="w-0.5 bg-theme-primary rounded-full h-2 animate-bounce"></span>
                 <span class="w-0.5 bg-theme-secondary rounded-full h-3 animate-bounce" style="animation-delay: 0.15s;"></span>
                 <span class="w-0.5 bg-amber-400 rounded-full h-1.5 animate-bounce" style="animation-delay: 0.3s;"></span>
                 <span class="w-0.5 bg-emerald-400 rounded-full h-2.5 animate-bounce" style="animation-delay: 0.2s;"></span>
               </div>
             </div>
-            <div class="flex items-center gap-2 text-xs text-gray-400 mt-1 font-mono">
-              <span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-white/10 text-theme-primary border border-theme-primary" id="deckCodecBadge">DSD 512</span>
-              <span class="text-theme-secondary font-bold text-[11px]" id="deckTimeDisplay">01:42 / 04:18</span>
+            <div class="flex items-center gap-1.5 sm:gap-2 text-[10px] sm:text-xs text-gray-400 mt-0.5 sm:mt-1 font-mono">
+              <span class="text-[8px] sm:text-[9px] font-bold px-1.5 py-0.5 rounded bg-white/10 text-theme-primary border border-theme-primary flex-shrink-0" id="deckCodecBadge">DSD 512</span>
+              <span class="text-theme-secondary font-bold text-[10px] sm:text-[11px] truncate" id="deckTimeDisplay">01:42 / 04:18</span>
             </div>
           </div>
 
           <!-- 3. Complete Transport Suite: [Heart Fav] -> [Prev] -> [Play/Pause Jewel Orb] -> [Next] (NO Volume) -->
-          <div class="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
+          <div class="flex items-center gap-1 sm:gap-2 flex-shrink-0">
             <!-- 1. Heart Favorite Button -->
-            <button class="w-8 h-8 rounded-full bg-white/5 border border-white/15 flex items-center justify-center text-theme-secondary hover:scale-110 active:scale-95 transition-all shadow-sm" id="deckFavBtn" onclick="toggleFavorite()" title="Toggle Favorite">
+            <button class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white/5 border border-white/15 flex items-center justify-center text-xs sm:text-sm text-theme-secondary hover:scale-110 active:scale-95 transition-all shadow-sm" id="deckFavBtn" onclick="toggleFavorite()" title="Toggle Favorite">
               <span id="deckFavIcon">❤️</span>
             </button>
             <!-- 2. Previous Track -->
-            <button class="w-8 h-8 rounded-full bg-white/5 border border-white/15 flex items-center justify-center text-white hover:text-theme-primary hover:border-theme-primary/50 active:scale-95 transition-all" onclick="triggerPreviousSong()" title="Previous Track">
-              <svg class="w-4 h-4 fill-current" viewbox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"></path></svg>
+            <button class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white/5 border border-white/15 flex items-center justify-center text-white hover:text-theme-primary hover:border-theme-primary/50 active:scale-95 transition-all" onclick="triggerPreviousSong()" title="Previous Track">
+              <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4 fill-current" viewbox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"></path></svg>
             </button>
             <!-- 3. Glowing Play/Pause Centerpiece Jewel Orb -->
-            <button class="w-10 h-10 rounded-full bg-gradient-to-r from-theme-primary to-theme-secondary text-black flex items-center justify-center shadow-[0_0_22px_rgba(var(--color-primary-rgb),0.65)] hover:scale-108 active:scale-95 transition-transform" id="deckPlayPauseBtn" onclick="togglePlayPause()" title="Play / Pause">
-              <svg class="w-5 h-5 fill-current" id="deckPlayIcon" viewbox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"></path></svg>
+            <button class="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-gradient-to-r from-theme-primary to-theme-secondary text-black flex items-center justify-center shadow-[0_0_22px_rgba(var(--color-primary-rgb),0.65)] hover:scale-108 active:scale-95 transition-transform" id="deckPlayPauseBtn" onclick="togglePlayPause()" title="Play / Pause">
+              <svg class="w-4 h-4 sm:w-5 sm:h-5 fill-current" id="deckPlayIcon" viewbox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"></path></svg>
             </button>
             <!-- 4. Skip Next Track -->
-            <button class="w-8 h-8 rounded-full bg-white/5 border border-white/15 flex items-center justify-center text-white hover:text-theme-primary hover:border-theme-primary/50 active:scale-95 transition-all" onclick="triggerNextSong()" title="Next Track">
-              <svg class="w-4 h-4 fill-current" viewbox="0 0 24 24"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"></path></svg>
+            <button class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white/5 border border-white/15 flex items-center justify-center text-white hover:text-theme-primary hover:border-theme-primary/50 active:scale-95 transition-all" onclick="triggerNextSong()" title="Next Track">
+              <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4 fill-current" viewbox="0 0 24 24"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"></path></svg>
             </button>
           </div>
 
         </div>
 
         <!-- 4. Luminous Laser Scrubber Bar -->
-        <div class="w-full h-1.5 rounded-full bg-white/10 overflow-hidden relative mt-2.5 cursor-pointer group" onclick="scrubAudio(event)" title="Seek Position">
+        <div class="w-full h-1.5 rounded-full bg-white/10 overflow-hidden relative mt-2 sm:mt-2.5 cursor-pointer group" onclick="scrubAudio(event)" title="Seek Position">
           <div class="h-full rounded-full transition-all duration-150 relative" id="deckScrubberTrack" style="width: 39%; background: linear-gradient(90deg, var(--color-primary), var(--color-secondary));">
             <div class="absolute right-0 top-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full bg-white border border-theme-primary shadow-[0_0_8px_white] opacity-0 group-hover:opacity-100 transition-opacity"></div>
           </div>
@@ -1613,7 +1758,7 @@
 <div class="sacred-ascender-jewel group" onclick="scrollToTop()" title="Ascend: Back to Top">
   <div class="sacred-inner-halo">
     <!-- Double Ascending Crystalline Chevrons -->
-    <svg class="w-4 h-4 text-theme-primary transition-transform group-hover:-translate-y-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-theme-primary transition-transform group-hover:-translate-y-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.6" d="M5 14l7-7 7 7"></path>
       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.6" d="M5 20l7-7 7 7"></path>
     </svg>
@@ -1623,18 +1768,20 @@
 </div>
 
 <!-- Footer -->
-<footer class="glass-panel py-6 px-6 text-center text-xs font-mono text-gray-500 border-t border-white/10">
+<footer class="glass-panel pt-5 sm:pt-6 pb-32 sm:pb-40 px-4 sm:px-6 text-center text-[11px] sm:text-xs font-mono text-gray-500 border-t border-white/10">
 <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
 <div class="flex items-center gap-2 text-gray-400">
-<span class="w-2 h-2 rounded-full bg-theme-primary"></span>
+<span class="w-2 h-2 rounded-full bg-theme-primary flex-shrink-0"></span>
 <span>Developed By Souljalazian • 120 FPS Zero-Jank Engine</span>
 </div>
-<div class="flex items-center gap-3 text-gray-400">
+<div class="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3 text-gray-400">
 <a href="#feedback" class="hover:text-theme-secondary transition-colors text-theme-secondary font-bold flex items-center gap-1">
-  <span>✉️ Send Feedback to Creator</span>
+  <span>✉️ Send Feedback</span>
 </a>
 <span class="text-gray-600">•</span>
-<p>Lotus Player v3.2.2 • Pure AMOLED Black (0.000 nits) • Lossless ALSA Audio</p>
+<a href="privacy.html" class="hover:text-theme-primary transition-colors">Privacy Policy</a>
+<span class="text-gray-600">•</span>
+<p id="footerVersionText">Lotus Player v3.2.3 • Lossless ALSA Audio</p>
 </div>
 </div>
 </footer>
@@ -2393,6 +2540,80 @@ Sent directly from the Lotus Player Web Portal`;
         requestAnimationFrame(render);
       }
       requestAnimationFrame(render);
+    })();
+
+    // Auto-detect latest APK version & size from version.json + GitHub Releases API
+    (function syncLatestReleaseMetadata() {
+      function applyReleaseMetadata(meta) {
+        if (!meta) return;
+        const version = meta.version ? String(meta.version).replace(/^v/i, '') : null;
+        const sizeText = meta.apkSize || null;
+        const downloadUrl = meta.downloadUrl || null;
+
+        if (version) {
+          const headerBadge = document.getElementById('headerApkVersionBadge');
+          if (headerBadge) headerBadge.textContent = `v${version} APK`;
+
+          const prodBadge = document.getElementById('downloadCardVersionBadge');
+          if (prodBadge) prodBadge.textContent = `● Production v${version}`;
+
+          const footerVersion = document.getElementById('footerVersionText');
+          if (footerVersion) footerVersion.textContent = `Lotus Player v${version} • Lossless ALSA Audio`;
+        }
+
+        if (sizeText) {
+          const sizeBadge = document.getElementById('apkSizeBadge');
+          if (sizeBadge) sizeBadge.textContent = sizeText;
+        }
+
+        const heroBadge = document.getElementById('heroApkMetaBadge');
+        if (heroBadge && (version || sizeText)) {
+          const currentParts = heroBadge.textContent.split('•').map(s => s.trim());
+          const vStr = version ? `v${version}` : (currentParts[0] || 'v3.2.3');
+          const sStr = sizeText || (currentParts[1] || '247.4 MB');
+          heroBadge.textContent = `${vStr} • ${sStr}`;
+        }
+
+        if (downloadUrl) {
+          const directBtn = document.getElementById('downloadDirectApkBtn');
+          if (directBtn) directBtn.setAttribute('href', downloadUrl);
+        }
+      }
+
+      // 1. Fast same-origin lookup from version.json
+      fetch(`version.json?t=${Date.now()}`)
+        .then(res => (res.ok ? res.json() : null))
+        .then(data => {
+          if (!data) return;
+          applyReleaseMetadata({
+            version: data.version,
+            apkSize: data.apk_size,
+            downloadUrl: data.download_url
+          });
+        })
+        .catch(() => {});
+
+      // 2. Authoritative live lookup from GitHub Releases API (exact uploaded binary size & tag)
+      fetch('https://api.github.com/repos/LotusPlayer/lotus_player/releases/latest', {
+        headers: { 'Accept': 'application/vnd.github+json' }
+      })
+        .then(res => (res.ok ? res.json() : null))
+        .then(release => {
+          if (!release) return;
+          const assets = Array.isArray(release.assets) ? release.assets : [];
+          const apkAsset =
+            assets.find(a => a && typeof a.name === 'string' && a.name.toLowerCase().endsWith('.apk')) ||
+            assets[0];
+          const computedSize = apkAsset && typeof apkAsset.size === 'number'
+            ? `${(apkAsset.size / (1024 * 1024)).toFixed(1)} MB`
+            : null;
+          applyReleaseMetadata({
+            version: release.tag_name,
+            apkSize: computedSize,
+            downloadUrl: apkAsset ? apkAsset.browser_download_url : null
+          });
+        })
+        .catch(() => {});
     })();
 </script>
 </body></html>

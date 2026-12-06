@@ -1413,7 +1413,13 @@ class _LotusNowPlayingScreenState extends State<LotusNowPlayingScreen>
             ValueListenableBuilder<LotusRepeatMode>(
               valueListenable: _playback.repeatModeNotifier,
               builder: (BuildContext context, LotusRepeatMode loopMode, _) {
+                final String tooltip = switch (loopMode) {
+                  LotusRepeatMode.off => 'Repeat Off',
+                  LotusRepeatMode.all => 'Repeat All',
+                  LotusRepeatMode.one => 'Repeat One',
+                };
                 return IconButton(
+                  tooltip: tooltip,
                   icon: Icon(
                     loopMode == LotusRepeatMode.one
                         ? Icons.repeat_one_rounded

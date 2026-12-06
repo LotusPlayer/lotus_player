@@ -12,8 +12,8 @@ import '../widgets/lotus_widgets.dart';
 /// Service managing remote update detection, in-app streaming APK download,
 /// and native PackageInstaller dispatch for Lotus Player.
 class LotusUpdateService {
-  static String currentVersion = '3.2.2';
-  static int currentBuildNumber = 422;
+  static String currentVersion = '3.2.3';
+  static int currentBuildNumber = 423;
   static bool _hasLoadedAppInfo = false;
 
   /// Dynamic build architecture label reflecting the exact running version
