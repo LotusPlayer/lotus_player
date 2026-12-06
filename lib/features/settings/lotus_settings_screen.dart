@@ -714,27 +714,56 @@ class _LotusSettingsScreenState extends State<LotusSettingsScreen> {
 
   Widget _buildCheckForUpdatesButton(Color accent, Color containerLow) {
     final bool isWhitaniana = _theme.isWhitanianaActive;
-    return OutlinedButton.icon(
-      style: OutlinedButton.styleFrom(
-        foregroundColor: accent,
-        side: BorderSide(
-          color: accent.withValues(alpha: isWhitaniana ? 0.7 : 0.5),
-          width: 1.2,
-        ),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        backgroundColor: accent.withValues(alpha: 0.06),
-      ),
-      onPressed: () => LotusUpdateService.checkForUpdates(context, isManual: true),
-      icon: const Icon(Icons.system_update_rounded, size: 18),
-      label: const Text(
-        'CHECK FOR UPDATES',
-        style: TextStyle(
-          fontWeight: FontWeight.bold,
-          fontSize: 11.5,
-          letterSpacing: 0.5,
-        ),
-      ),
+    return ValueListenableBuilder<LotusAppUpdateState>(
+      valueListenable: LotusUpdateService.updateStateNotifier,
+      builder: (BuildContext context, LotusAppUpdateState updateState, _) {
+        final bool isDownloading = updateState.isDownloading;
+        final bool isReady = updateState.isReadyToInstall;
+        final int percent = (updateState.progress * 100).clamp(0, 100).toInt();
+
+        final String label = isDownloading
+            ? 'UPDATING IN BACKGROUND ($percent%)'
+            : (isReady
+                ? 'INSTALL UPDATE v${updateState.version}'
+                : 'CHECK FOR UPDATES');
+        final IconData icon = isDownloading
+            ? Icons.downloading_rounded
+            : (isReady
+                ? Icons.install_mobile_rounded
+                : Icons.system_update_rounded);
+
+        return OutlinedButton.icon(
+          style: OutlinedButton.styleFrom(
+            foregroundColor: accent,
+            side: BorderSide(
+              color: accent.withValues(alpha: isWhitaniana ? 0.7 : 0.5),
+              width: 1.2,
+            ),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            backgroundColor: accent.withValues(alpha: isReady ? 0.14 : 0.06),
+          ),
+          onPressed: () {
+            if (isDownloading) {
+              LotusUpdateService.showProgressDialog(context);
+            } else if (isReady) {
+              LotusUpdateService.installDownloadedUpdate(context);
+            } else {
+              LotusUpdateService.checkForUpdates(context, isManual: true);
+            }
+          },
+          icon: Icon(icon, size: 18),
+          label: Text(
+            label,
+            style: const TextStyle(
+              fontWeight: FontWeight.bold,
+              fontSize: 11.5,
+              letterSpacing: 0.5,
+            ),
+          ),
+        );
+      },
     );
   }
 

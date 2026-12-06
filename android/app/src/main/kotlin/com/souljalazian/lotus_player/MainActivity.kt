@@ -2,16 +2,22 @@ package com.souljalazian.lotus_player
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.app.DownloadManager
+import android.content.BroadcastReceiver
 import android.content.ComponentCallbacks2
 import android.content.ContentUris
 import android.content.ContentValues
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
+import android.database.Cursor
 import android.graphics.Color
 import android.media.MediaScannerConnection
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Environment
 import android.provider.MediaStore
 import android.util.Log
 import android.view.Window
@@ -74,6 +80,7 @@ class MainActivity : FlutterActivity(), ComponentCallbacks2 {
     private var pendingPermissionResult: MethodChannel.Result? = null
     private var initialIntentData: String? = null
     private val isRequestingPermissions = AtomicBoolean(false)
+    private var updateDownloadReceiver: BroadcastReceiver? = null
 
     private val backgroundExecutor: ExecutorService by lazy {
         Executors.newSingleThreadExecutor { runnable ->
@@ -296,10 +303,232 @@ class MainActivity : FlutterActivity(), ComponentCallbacks2 {
                             ))
                         }
                     }
+                    "startBackgroundDownload" -> {
+                        val url = call.argument<String>("url")
+                        val version = call.argument<String>("version") ?: "latest"
+                        if (url.isNullOrBlank()) {
+                            result.error("INVALID_URL", "Download URL cannot be null or empty", null)
+                            return@setMethodCallHandler
+                        }
+                        try {
+                            val dm = getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+                            val prefs = getSharedPreferences("lotus_updater_prefs", Context.MODE_PRIVATE)
+
+                            // Cancel any stale active download before starting fresh
+                            val previousId = prefs.getLong("active_update_download_id", -1L)
+                            if (previousId > 0L) {
+                                try { dm.remove(previousId) } catch (_: Exception) {}
+                            }
+
+                            val safeVersion = version.replace(Regex("[^A-Za-z0-9._-]"), "_")
+                            val fileName = "LotusPlayer_v$safeVersion.apk"
+                            val downloadsDir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)
+                            if (downloadsDir != null && !downloadsDir.exists()) {
+                                downloadsDir.mkdirs()
+                            }
+                            val targetFile = File(downloadsDir ?: filesDir, fileName)
+                            if (targetFile.exists()) {
+                                targetFile.delete()
+                            }
+
+                            val request = DownloadManager.Request(Uri.parse(url)).apply {
+                                setTitle("Lotus Player v$version")
+                                setDescription("Downloading app update in background...")
+                                setMimeType("application/vnd.android.package-archive")
+                                setNotificationVisibility(
+                                    DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED
+                                )
+                                setAllowedOverMetered(true)
+                                setAllowedOverRoaming(true)
+                                if (downloadsDir != null) {
+                                    setDestinationInExternalFilesDir(
+                                        this@MainActivity,
+                                        Environment.DIRECTORY_DOWNLOADS,
+                                        fileName
+                                    )
+                                } else {
+                                    setDestinationUri(Uri.fromFile(targetFile))
+                                }
+                            }
+
+                            val downloadId = dm.enqueue(request)
+                            prefs.edit()
+                                .putLong("active_update_download_id", downloadId)
+                                .putString("active_update_version", version)
+                                .putString("active_update_file_path", targetFile.absolutePath)
+                                .apply()
+
+                            ensureUpdateDownloadReceiverRegistered()
+
+                            result.success(mapOf(
+                                "downloadId" to downloadId,
+                                "filePath" to targetFile.absolutePath
+                            ))
+                        } catch (e: Exception) {
+                            Log.e(TAG, "Failed to enqueue background download: ${e.message}", e)
+                            result.error("DOWNLOAD_ENQUEUE_ERROR", e.message, null)
+                        }
+                    }
+                    "getDownloadProgress" -> {
+                        val downloadId = (call.argument<Number>("downloadId"))?.toLong() ?: -1L
+                        if (downloadId <= 0L) {
+                            result.success(mapOf("status" to "idle"))
+                            return@setMethodCallHandler
+                        }
+                        try {
+                            result.success(queryUpdateDownloadProgress(downloadId))
+                        } catch (e: Exception) {
+                            result.error("QUERY_ERROR", e.message, null)
+                        }
+                    }
+                    "getActiveBackgroundUpdate" -> {
+                        try {
+                            val prefs = getSharedPreferences("lotus_updater_prefs", Context.MODE_PRIVATE)
+                            val savedId = prefs.getLong("active_update_download_id", -1L)
+                            val savedVersion = prefs.getString("active_update_version", null)
+                            val savedPath = prefs.getString("active_update_file_path", null)
+                            if (savedId <= 0L || savedVersion.isNullOrBlank() || savedPath.isNullOrBlank()) {
+                                result.success(null)
+                                return@setMethodCallHandler
+                            }
+                            val progress = queryUpdateDownloadProgress(savedId).toMutableMap()
+                            progress["downloadId"] = savedId
+                            progress["version"] = savedVersion
+                            if (progress["filePath"] == null) {
+                                progress["filePath"] = savedPath
+                            }
+                            result.success(progress)
+                        } catch (e: Exception) {
+                            result.success(null)
+                        }
+                    }
+                    "cancelBackgroundDownload" -> {
+                        val downloadId = (call.argument<Number>("downloadId"))?.toLong() ?: -1L
+                        try {
+                            val dm = getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+                            if (downloadId > 0L) {
+                                dm.remove(downloadId)
+                            }
+                            val prefs = getSharedPreferences("lotus_updater_prefs", Context.MODE_PRIVATE)
+                            prefs.edit().clear().apply()
+                            result.success(true)
+                        } catch (e: Exception) {
+                            result.error("CANCEL_ERROR", e.message, null)
+                        }
+                    }
                     else -> result.notImplemented()
                 }
             }
         }
+    }
+
+    private fun ensureUpdateDownloadReceiverRegistered() {
+        if (updateDownloadReceiver != null) return
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context?, intent: Intent?) {
+                if (intent?.action != DownloadManager.ACTION_DOWNLOAD_COMPLETE) return
+                val completedId = intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1L)
+                if (completedId <= 0L) return
+
+                val prefs = getSharedPreferences("lotus_updater_prefs", Context.MODE_PRIVATE)
+                val trackedId = prefs.getLong("active_update_download_id", -1L)
+                if (completedId != trackedId) return
+
+                val progress = queryUpdateDownloadProgress(completedId)
+                val status = progress["status"] as? String
+                val filePath = (progress["filePath"] as? String)
+                    ?: prefs.getString("active_update_file_path", null)
+
+                if (isEngineConnected && updaterChannel != null) {
+                    runOnUiThread {
+                        try {
+                            updaterChannel?.invokeMethod(
+                                "onBackgroundDownloadFinished",
+                                mapOf(
+                                    "downloadId" to completedId,
+                                    "status" to (status ?: "failed"),
+                                    "filePath" to filePath
+                                )
+                            )
+                        } catch (e: Exception) {
+                            Log.w(TAG, "Notify background update error: ${e.message}")
+                        }
+                    }
+                }
+            }
+        }
+        try {
+            ContextCompat.registerReceiver(
+                applicationContext,
+                receiver,
+                IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE),
+                ContextCompat.RECEIVER_EXPORTED
+            )
+            updateDownloadReceiver = receiver
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed to register update download receiver: ${e.message}")
+        }
+    }
+
+    private fun queryUpdateDownloadProgress(downloadId: Long): Map<String, Any?> {
+        val dm = getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+        val prefs = getSharedPreferences("lotus_updater_prefs", Context.MODE_PRIVATE)
+        val fallbackPath = prefs.getString("active_update_file_path", null)
+
+        val query = DownloadManager.Query().setFilterById(downloadId)
+        var cursor: Cursor? = null
+        try {
+            cursor = dm.query(query)
+            if (cursor != null && cursor.moveToFirst()) {
+                val statusCol = cursor.getColumnIndex(DownloadManager.COLUMN_STATUS)
+                val downloadedCol = cursor.getColumnIndex(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR)
+                val totalCol = cursor.getColumnIndex(DownloadManager.COLUMN_TOTAL_SIZE_BYTES)
+                val localUriCol = cursor.getColumnIndex(DownloadManager.COLUMN_LOCAL_URI)
+                val reasonCol = cursor.getColumnIndex(DownloadManager.COLUMN_REASON)
+
+                val rawStatus = if (statusCol >= 0) cursor.getInt(statusCol) else DownloadManager.STATUS_FAILED
+                val bytesDownloaded = if (downloadedCol >= 0) cursor.getLong(downloadedCol) else 0L
+                val totalBytes = if (totalCol >= 0) cursor.getLong(totalCol) else 0L
+                val reason = if (reasonCol >= 0) cursor.getInt(reasonCol) else 0
+                val localUri = if (localUriCol >= 0) cursor.getString(localUriCol) else null
+
+                val resolvedPath = localUri?.let {
+                    try { Uri.parse(it).path } catch (_: Exception) { null }
+                } ?: fallbackPath
+
+                val statusStr = when (rawStatus) {
+                    DownloadManager.STATUS_PENDING -> "pending"
+                    DownloadManager.STATUS_RUNNING -> "running"
+                    DownloadManager.STATUS_PAUSED -> "paused"
+                    DownloadManager.STATUS_SUCCESSFUL -> "successful"
+                    DownloadManager.STATUS_FAILED -> "failed"
+                    else -> "unknown"
+                }
+
+                return mapOf(
+                    "status" to statusStr,
+                    "bytesDownloaded" to bytesDownloaded,
+                    "totalBytes" to totalBytes,
+                    "filePath" to resolvedPath,
+                    "reason" to reason
+                )
+            }
+        } finally {
+            try { cursor?.close() } catch (_: Exception) {}
+        }
+
+        // If cursor is empty, check if file already completed on disk
+        if (!fallbackPath.isNullOrBlank() && File(fallbackPath).exists()) {
+            val len = File(fallbackPath).length()
+            return mapOf(
+                "status" to "successful",
+                "bytesDownloaded" to len,
+                "totalBytes" to len,
+                "filePath" to fallbackPath,
+                "reason" to 0
+            )
+        }
+        return mapOf("status" to "missing", "filePath" to fallbackPath)
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
@@ -313,13 +542,20 @@ class MainActivity : FlutterActivity(), ComponentCallbacks2 {
 
         intentChannel?.setMethodCallHandler(null)
         permissionChannel?.setMethodCallHandler(null)
+        updaterChannel?.setMethodCallHandler(null)
         dspFallbackChannel?.setMethodCallHandler(null)
         playbackFallbackChannel?.setMethodCallHandler(null)
 
         intentChannel = null
         permissionChannel = null
+        updaterChannel = null
         dspFallbackChannel = null
         playbackFallbackChannel = null
+
+        updateDownloadReceiver?.let { receiver ->
+            try { applicationContext.unregisterReceiver(receiver) } catch (_: Exception) {}
+        }
+        updateDownloadReceiver = null
 
         try { media3Bridge?.dispose() } catch (_: Exception) {}
         try { LotusAudioFxController.detach() } catch (_: Exception) {}
