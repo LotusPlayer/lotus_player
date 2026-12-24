@@ -1,10 +1,13 @@
 import 'dart:async';
+import 'dart:collection';
 import 'dart:convert';
+import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/providers/lotus_playback_provider.dart';
 import '../../core/services/lotus_youtube_service.dart';
 import '../../core/theme/lotus_theme.dart';
 import '../../core/widgets/lotus_mood_matrix_backdrop.dart';
@@ -43,7 +46,27 @@ class _YouTubeScreenState extends State<YouTubeScreen> {
   String? _lastAppliedThemeSignature;
   bool _sawAuthFlow = false;
   Timer? _authRedirectTimer;
+  Timer? _videoResumeTimer;
+  bool _isRetryingDownload = false;
   DateTime? _lastShareOpenedAt;
+  final Map<
+      String,
+      ({
+        IOSink sink,
+        int expectedBytes,
+        int writtenBytes,
+        Completer<bool> completer,
+        void Function(double) onProgress,
+        bool Function() isCancelled,
+      })> _webViewTransfers = <String,
+      ({
+        IOSink sink,
+        int expectedBytes,
+        int writtenBytes,
+        Completer<bool> completer,
+        void Function(double) onProgress,
+        bool Function() isCancelled,
+      })>{};
 
   bool get _hasWebViewPlatform => InAppWebViewPlatform.instance != null;
 
@@ -51,6 +74,7 @@ class _YouTubeScreenState extends State<YouTubeScreen> {
   void initState() {
     super.initState();
     _theme.addListener(_onThemeChanged);
+    _ytService.webViewFetchDownloader = _fetchStreamInsideWebView;
     unawaited(_ytService.ensureLotusFoldersExist());
 
     if (_hasWebViewPlatform) {
@@ -71,6 +95,18 @@ class _YouTubeScreenState extends State<YouTubeScreen> {
   @override
   void dispose() {
     _authRedirectTimer?.cancel();
+    _videoResumeTimer?.cancel();
+    unawaited(LotusPlaybackProvider.instance.resumeAfterVideo());
+    if (_ytService.webViewFetchDownloader == _fetchStreamInsideWebView) {
+      _ytService.webViewFetchDownloader = null;
+    }
+    for (final transfer in _webViewTransfers.values.toList()) {
+      if (!transfer.completer.isCompleted) {
+        transfer.completer.complete(false);
+      }
+      unawaited(transfer.sink.close());
+    }
+    _webViewTransfers.clear();
     _theme.removeListener(_onThemeChanged);
     _pullToRefreshController?.dispose();
     super.dispose();
@@ -655,6 +691,109 @@ class _YouTubeScreenState extends State<YouTubeScreen> {
     } catch (_) {}
   }
 
+  static const String _earlyStreamCaptureJs = r'''
+    (function() {
+      if (window.__lotusEarlyCaptureInstalled) return;
+      window.__lotusEarlyCaptureInstalled = true;
+
+      window.__lotusSeenStreams = window.__lotusSeenStreams || {};
+      window.__lotusForwardStream = function(rawUrl, pageHref) {
+        try {
+          if (!rawUrl || typeof rawUrl !== 'string') return;
+          if (rawUrl.indexOf('googlevideo.com/videoplayback') === -1) return;
+          if (rawUrl.indexOf('sabr=') !== -1) return;
+          var hasAudioMime = rawUrl.indexOf('mime=audio') !== -1 ||
+              rawUrl.indexOf('mime%3Daudio') !== -1;
+          var hasItag18 = rawUrl.indexOf('itag=18') !== -1 ||
+              rawUrl.indexOf('itag%3D18') !== -1;
+          var hasAudioItag = /itag(?:%3D|=)(139|140|141|171|249|250|251|258|325|326)(&|$)/.test(rawUrl);
+          var hasPot = rawUrl.indexOf('pot=') !== -1;
+          if (!hasAudioMime && !hasItag18 && !hasAudioItag && !hasPot) {
+            return;
+          }
+          var key = rawUrl.split('&range=')[0].split('&rn=')[0];
+          if (window.__lotusSeenStreams[key]) return;
+          window.__lotusSeenStreams[key] = true;
+          if (window.flutter_inappwebview && window.flutter_inappwebview.callHandler) {
+            window.flutter_inappwebview.callHandler('lotusCaptureStream', {
+              url: rawUrl,
+              pageUrl: pageHref || window.location.href
+            });
+          }
+        } catch (e) {}
+      };
+
+      // Passively report audible in-page video play/pause/ended transitions so
+      // Lotus Player pauses music during videos and resumes when they stop.
+      var lastReportedVideoPlaying = null;
+      function checkVideoAudioState() {
+        try {
+          var vids = document.querySelectorAll('video');
+          var playingAudible = false;
+          for (var i = 0; i < vids.length; i++) {
+            var v = vids[i];
+            if (!v.paused && !v.ended && !v.muted && v.volume > 0) {
+              playingAudible = true;
+              break;
+            }
+          }
+          if (playingAudible !== lastReportedVideoPlaying) {
+            lastReportedVideoPlaying = playingAudible;
+            if (window.flutter_inappwebview && window.flutter_inappwebview.callHandler) {
+              window.flutter_inappwebview.callHandler('lotusVideoPlaybackState', {
+                playing: playingAudible
+              });
+            }
+          }
+        } catch (e) {}
+      }
+      ['play', 'playing', 'pause', 'ended', 'emptied', 'volumechange'].forEach(function(evt) {
+        document.addEventListener(evt, checkVideoAudioState, true);
+      });
+
+      if (window.fetch) {
+        var origFetch = window.fetch;
+        window.fetch = function(input, init) {
+          try {
+            var u = (typeof input === 'string') ? input : (input && input.url ? input.url : '');
+            window.__lotusForwardStream(u, window.location.href);
+          } catch (e) {}
+          return origFetch.apply(this, arguments);
+        };
+      }
+
+      if (window.XMLHttpRequest && window.XMLHttpRequest.prototype) {
+        var origOpen = window.XMLHttpRequest.prototype.open;
+        window.XMLHttpRequest.prototype.open = function(method, url) {
+          try {
+            window.__lotusForwardStream(url, window.location.href);
+          } catch (e) {}
+          return origOpen.apply(this, arguments);
+        };
+      }
+
+      try {
+        var desc = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'src');
+        if (desc && desc.set) {
+          var origSet = desc.set;
+          Object.defineProperty(HTMLMediaElement.prototype, 'src', {
+            configurable: true,
+            enumerable: desc.enumerable,
+            get: desc.get,
+            set: function(val) {
+              try {
+                if (typeof val === 'string' && val.indexOf('blob:') !== 0) {
+                  window.__lotusForwardStream(val, window.location.href);
+                }
+              } catch (e) {}
+              return origSet.call(this, val);
+            }
+          });
+        }
+      } catch (e) {}
+    })();
+  ''';
+
   Future<void> _injectYouTubeShareBridge(
     InAppWebViewController controller,
   ) async {
@@ -796,10 +935,33 @@ class _YouTubeScreenState extends State<YouTubeScreen> {
           childList: true,
           subtree: true
         });
+
+        // Periodically scan active media elements & performance entries for googlevideo.com URLs.
+        function scanLoadedResources() {
+          try {
+            var fwd = window.__lotusForwardStream;
+            if (!fwd) return;
+            var vids = document.querySelectorAll('video, audio');
+            for (var i = 0; i < vids.length; i++) {
+              var s = vids[i].currentSrc || vids[i].src;
+              if (s && s.indexOf('blob:') !== 0) fwd(s, window.location.href);
+            }
+            if (window.performance && performance.getEntriesByType) {
+              var entries = performance.getEntriesByType('resource');
+              for (var j = 0; j < entries.length; j++) {
+                fwd(entries[j].name, window.location.href);
+              }
+            }
+          } catch (e) {}
+        }
+        window.__lotusScanStreamsNow = scanLoadedResources;
+        scanLoadedResources();
+        setInterval(scanLoadedResources, 1500);
       })();
     ''';
 
     try {
+      await controller.evaluateJavascript(source: _earlyStreamCaptureJs);
       await controller.evaluateJavascript(source: bridgeJs);
     } catch (_) {}
   }
@@ -842,6 +1004,7 @@ class _YouTubeScreenState extends State<YouTubeScreen> {
       javaScriptCanOpenWindowsAutomatically: true,
       supportMultipleWindows: true,
       useShouldOverrideUrlLoading: true,
+      useShouldInterceptRequest: true,
       useHybridComposition: true,
       transparentBackground: true,
       underPageBackgroundColor: _theme.isWhitanianaActive
@@ -942,6 +1105,7 @@ class _YouTubeScreenState extends State<YouTubeScreen> {
                 c.name == '__Secure-3PSID',
           );
           if (hasSessionCookie) {
+            if (mounted) setState(() {});
             final dynamic stillShowsSignIn =
                 await controller.evaluateJavascript(
               source: '''
@@ -1130,16 +1294,144 @@ class _YouTubeScreenState extends State<YouTubeScreen> {
     } catch (_) {}
   }
 
-  void _handleOpenDownloadSheet() {
+  Future<void> _handleOpenDownloadSheet() async {
     if (LotusYouTubeService.isShortsUrl(_currentUrl)) return;
     final String? videoId = _detectedVideoId;
     if (videoId == null) return;
     HapticFeedback.mediumImpact();
+    try {
+      await _webViewController?.evaluateJavascript(
+        source:
+            'if (window.__lotusScanStreamsNow) window.__lotusScanStreamsNow();',
+      );
+    } catch (_) {}
+    if (!mounted) return;
     LotusYouTubeDownloadSheet.show(
       context,
       videoId: videoId,
       fallbackTitle: _pageTitle,
     );
+  }
+
+  /// Streams a passively captured `googlevideo.com` URL using Chromium's own
+  /// `fetch()` inside the active WebView so TLS/HTTP2 and origin match cleanly.
+  Future<bool> _fetchStreamInsideWebView({
+    required String url,
+    required File destination,
+    required int expectedBytes,
+    required void Function(double fraction) onProgress,
+    required bool Function() isCancelled,
+  }) async {
+    final InAppWebViewController? controller = _webViewController;
+    if (controller == null || isCancelled()) return false;
+
+    final String transferId =
+        'tx_${DateTime.now().microsecondsSinceEpoch}';
+    final Completer<bool> completer = Completer<bool>();
+    final IOSink sink = destination.openWrite(mode: FileMode.writeOnly);
+    _webViewTransfers[transferId] = (
+      sink: sink,
+      expectedBytes: expectedBytes,
+      writtenBytes: 0,
+      completer: completer,
+      onProgress: onProgress,
+      isCancelled: isCancelled,
+    );
+
+    final String js = '''
+      (function() {
+        var txId = ${jsonEncode(transferId)};
+        var targetUrl = ${jsonEncode(url)};
+        var post = function(payload) {
+          if (window.flutter_inappwebview && window.flutter_inappwebview.callHandler) {
+            return window.flutter_inappwebview.callHandler('lotusFetchChunk', payload);
+          }
+          return Promise.resolve(false);
+        };
+        var toB64 = function(bytes) {
+          var binary = '';
+          for (var i = 0; i < bytes.length; i += 0x8000) {
+            binary += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+          }
+          return btoa(binary);
+        };
+        (async function() {
+          try {
+            var res = await fetch(targetUrl, { credentials: 'omit' });
+            if (!res.ok || !res.body) {
+              await post({ id: txId, done: true, ok: false, status: res.status });
+              return;
+            }
+            var totalHdr = parseInt(res.headers.get('content-length') || '0', 10) || 0;
+            var reader = res.body.getReader();
+            var acc = new Uint8Array(0);
+            var CHUNK = 49152;
+            while (true) {
+              var step = await reader.read();
+              if (step.done) break;
+              var part = step.value;
+              var merged = new Uint8Array(acc.length + part.length);
+              merged.set(acc, 0);
+              merged.set(part, acc.length);
+              acc = merged;
+              while (acc.length >= CHUNK) {
+                var slice = acc.subarray(0, CHUNK);
+                acc = acc.subarray(CHUNK);
+                var keepGoing = await post({
+                  id: txId,
+                  b64: toB64(slice),
+                  total: totalHdr,
+                  done: false
+                });
+                if (keepGoing === false) {
+                  try { await reader.cancel(); } catch (_) {}
+                  return;
+                }
+              }
+            }
+            if (acc.length > 0) {
+              await post({ id: txId, b64: toB64(acc), total: totalHdr, done: false });
+            }
+            await post({ id: txId, done: true, ok: true, total: totalHdr });
+          } catch (e) {
+            await post({ id: txId, done: true, ok: false, error: String(e) });
+          }
+        })();
+      })();
+    ''';
+
+    try {
+      await controller.evaluateJavascript(source: js);
+      return await completer.future.timeout(
+        const Duration(minutes: 4),
+        onTimeout: () => false,
+      );
+    } catch (_) {
+      return false;
+    } finally {
+      final transfer = _webViewTransfers.remove(transferId);
+      if (transfer != null) {
+        try {
+          await transfer.sink.close();
+        } catch (_) {}
+      }
+    }
+  }
+
+  /// Opens the Google sign-in flow inside the in-app WebView so the service can
+  /// attach session cookies / SAPISIDHASH to media requests.
+  Future<void> _openAccountSignIn() async {
+    final InAppWebViewController? controller = _webViewController;
+    if (controller == null) return;
+    try {
+      await controller.loadUrl(
+        urlRequest: URLRequest(
+          url: WebUri(
+            'https://accounts.google.com/ServiceLogin?continue=https%3A%2F%2Fm.youtube.com%2F',
+          ),
+        ),
+      );
+    } catch (_) {}
   }
 
   bool _isAllowedInAppUrl(Uri uri) {
@@ -1541,6 +1833,12 @@ class _YouTubeScreenState extends State<YouTubeScreen> {
 
     return InAppWebView(
       initialSettings: _buildWebViewSettings(isDark: isDark),
+      initialUserScripts: UnmodifiableListView<UserScript>(<UserScript>[
+        UserScript(
+          source: _earlyStreamCaptureJs,
+          injectionTime: UserScriptInjectionTime.AT_DOCUMENT_START,
+        ),
+      ]),
       pullToRefreshController: _pullToRefreshController,
       onWebViewCreated: (InAppWebViewController controller) {
         _webViewController = controller;
@@ -1556,6 +1854,99 @@ class _YouTubeScreenState extends State<YouTubeScreen> {
               title = payload['title']?.toString();
             }
             _openLotusShareSheet(rawUrl: rawUrl, title: title);
+          },
+        );
+        controller.addJavaScriptHandler(
+          handlerName: 'lotusCaptureStream',
+          callback: (List<dynamic> args) {
+            if (args.isEmpty || args.first is! Map) return;
+            final Map<dynamic, dynamic> payload =
+                args.first as Map<dynamic, dynamic>;
+            final String? streamUrl = payload['url']?.toString();
+            final String? pageUrl = payload['pageUrl']?.toString();
+            final String? vid =
+                LotusYouTubeService.extractVideoId(pageUrl ?? _currentUrl) ??
+                    _detectedVideoId;
+            if (vid != null && streamUrl != null && streamUrl.isNotEmpty) {
+              unawaited(
+                _ytService.registerLiveWebViewStream(
+                  videoId: vid,
+                  rawUrl: streamUrl,
+                  userAgent: _mobileUserAgent,
+                ),
+              );
+            }
+          },
+        );
+        controller.addJavaScriptHandler(
+          handlerName: 'lotusFetchChunk',
+          callback: (List<dynamic> args) async {
+            if (args.isEmpty || args.first is! Map) return false;
+            final Map<dynamic, dynamic> payload =
+                args.first as Map<dynamic, dynamic>;
+            final String? id = payload['id']?.toString();
+            final transfer = id == null ? null : _webViewTransfers[id];
+            if (transfer == null) return false;
+            if (transfer.isCancelled()) {
+              if (!transfer.completer.isCompleted) {
+                transfer.completer.complete(false);
+              }
+              return false;
+            }
+            final String? b64 = payload['b64']?.toString();
+            if (b64 != null && b64.isNotEmpty) {
+              final Uint8List bytes = base64Decode(b64);
+              transfer.sink.add(bytes);
+              final int nextWritten = transfer.writtenBytes + bytes.length;
+              final int hdrTotal =
+                  int.tryParse(payload['total']?.toString() ?? '') ?? 0;
+              final int effectiveTotal =
+                  hdrTotal > 0 ? hdrTotal : transfer.expectedBytes;
+              _webViewTransfers[id!] = (
+                sink: transfer.sink,
+                expectedBytes: effectiveTotal,
+                writtenBytes: nextWritten,
+                completer: transfer.completer,
+                onProgress: transfer.onProgress,
+                isCancelled: transfer.isCancelled,
+              );
+              if (effectiveTotal > 0) {
+                transfer.onProgress(
+                    (nextWritten / effectiveTotal).clamp(0.0, 1.0));
+              }
+            }
+            if (payload['done'] == true) {
+              final bool ok = payload['ok'] == true;
+              try {
+                await transfer.sink.flush();
+              } catch (_) {}
+              if (!transfer.completer.isCompleted) {
+                transfer.completer.complete(ok);
+              }
+            }
+            return true;
+          },
+        );
+        controller.addJavaScriptHandler(
+          handlerName: 'lotusVideoPlaybackState',
+          callback: (List<dynamic> args) {
+            if (args.isEmpty || args.first is! Map) return;
+            final bool videoPlaying =
+                (args.first as Map<dynamic, dynamic>)['playing'] == true;
+            if (videoPlaying) {
+              _videoResumeTimer?.cancel();
+              _videoResumeTimer = null;
+              unawaited(LotusPlaybackProvider.instance.pauseForVideo());
+            } else {
+              _videoResumeTimer?.cancel();
+              _videoResumeTimer = Timer(
+                const Duration(milliseconds: 450),
+                () {
+                  if (!mounted) return;
+                  unawaited(LotusPlaybackProvider.instance.resumeAfterVideo());
+                },
+              );
+            }
           },
         );
         unawaited(_configureCookiesAndLoad(controller: controller, isDark: isDark));
@@ -1622,6 +2013,47 @@ class _YouTubeScreenState extends State<YouTubeScreen> {
               ? error.description
               : 'Unable to reach YouTube. Check your connection and retry.';
         });
+      },
+      shouldInterceptRequest:
+          (InAppWebViewController controller, WebResourceRequest request) async {
+        // Native observer for every media request (including service-worker
+        // and MSE fetches the JavaScript hooks cannot see). Returning null
+        // lets YouTube load the resource normally; we only record the URL.
+        final Uri uri = request.url;
+        if (uri.host.contains('googlevideo.com') &&
+            uri.path.contains('videoplayback')) {
+          final Map<String, String> qp = uri.queryParameters;
+          final String mime = (qp['mime'] ?? '').toLowerCase();
+          final String itag = qp['itag'] ?? '';
+          const Set<String> audioItags = <String>{
+            '139', '140', '141', '171',
+            '249', '250', '251', '258',
+            '325', '326',
+          };
+          if (mime.startsWith('audio/') ||
+              itag == '18' ||
+              audioItags.contains(itag) ||
+              qp.containsKey('pot')) {
+            final String? vid =
+                LotusYouTubeService.extractVideoId(_currentUrl) ??
+                    _detectedVideoId;
+            if (vid != null && vid.isNotEmpty) {
+              final String ua = request.headers?['User-Agent'] ??
+                  request.headers?['user-agent'] ??
+                  _mobileUserAgent;
+              unawaited(
+                _ytService.registerNativeCapturedStream(
+                  videoId: vid,
+                  rawUrl: uri.toString(),
+                  userAgent: ua,
+                  headers: request.headers,
+                  isMuxed: itag == '18',
+                ),
+              );
+            }
+          }
+        }
+        return null;
       },
       onCreateWindow: (
         InAppWebViewController controller,
@@ -1849,6 +2281,78 @@ class _YouTubeScreenState extends State<YouTubeScreen> {
               color: colorScheme.onSurfaceVariant,
             ),
           ),
+          if (isFailed) ...<Widget>[
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: <Widget>[
+                ElevatedButton.icon(
+                  onPressed: _isRetryingDownload
+                      ? null
+                      : () async {
+                          setState(() => _isRetryingDownload = true);
+                          try {
+                            LotusYouTubeService.logDiagnostic(
+                              'LOTUS_403_RETRY_TAPPED hasLast=${_ytService.hasLastDownload()}',
+                            );
+                            if (_ytService.hasLastDownload()) {
+                              await _ytService.retryLastDownload();
+                            } else {
+                              await _handleOpenDownloadSheet();
+                            }
+                            LotusYouTubeService.logDiagnostic(
+                              'LOTUS_403_RETRY_DONE',
+                            );
+                          } finally {
+                            if (mounted) {
+                              setState(() => _isRetryingDownload = false);
+                            }
+                          }
+                        },
+                  icon: _isRetryingDownload
+                      ? SizedBox(
+                          width: 14,
+                          height: 14,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: colorScheme.onPrimary,
+                          ),
+                        )
+                      : const Icon(Icons.refresh_rounded, size: 16),
+                  label: Text(_isRetryingDownload ? 'Retrying...' : 'Retry'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: accent,
+                    foregroundColor: colorScheme.onPrimary,
+                    visualDensity: VisualDensity.compact,
+                    minimumSize: const Size(0, 36),
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                  ),
+                ),
+                FutureBuilder<bool>(
+                  future: _ytService.hasSignedInSession(),
+                  builder:
+                      (BuildContext context, AsyncSnapshot<bool> snapshot) {
+                    if (snapshot.data == true) {
+                      return const SizedBox.shrink();
+                    }
+                    return OutlinedButton.icon(
+                      onPressed: () => unawaited(_openAccountSignIn()),
+                      icon: const Icon(Icons.account_circle_rounded, size: 16),
+                      label: const Text('Sign in'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: colorScheme.onSurfaceVariant,
+                        visualDensity: VisualDensity.compact,
+                        minimumSize: const Size(0, 36),
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                      ),
+                    );
+                  },
+                ),
+              ],
+            ),
+          ],
           if (dlState.isActive) ...<Widget>[
             const SizedBox(height: 8),
             ClipRRect(

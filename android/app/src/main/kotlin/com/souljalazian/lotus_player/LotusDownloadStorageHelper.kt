@@ -103,6 +103,15 @@ class LotusDownloadStorageHelper private constructor(
                 }
             }
 
+            "logError" -> {
+                val tag = call.argument<String>("tag")?.takeIf { it.isNotBlank() } ?: "LOTUS_403"
+                val message = call.argument<String>("message").orEmpty()
+                if (message.isNotEmpty()) {
+                    Log.e(tag, message)
+                }
+                result.success(true)
+            }
+
             else -> result.notImplemented()
         }
     }

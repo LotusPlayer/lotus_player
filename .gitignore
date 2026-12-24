@@ -50,3 +50,6 @@ android/app/google-services.json
 
 # Widget Preview related
 .widget_preview/
+
+# Local debug logs
+lotus_error.txt

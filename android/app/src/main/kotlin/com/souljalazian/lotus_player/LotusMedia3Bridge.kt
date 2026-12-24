@@ -135,10 +135,16 @@ class LotusMedia3Bridge(
             }
             "pause" -> withPlayer(result) {
                 LotusMediaPlaybackService.pausedByHeadsetDisconnect = false
+                LotusMediaPlaybackService.clearAudioFocusResumeFlags()
                 it.pause()
                 result.success(true)
             }
-            "stop" -> withPlayer(result) { it.stop(); result.success(true) }
+            "stop" -> withPlayer(result) {
+                LotusMediaPlaybackService.pausedByHeadsetDisconnect = false
+                LotusMediaPlaybackService.clearAudioFocusResumeFlags()
+                it.stop()
+                result.success(true)
+            }
             "seek" -> {
                 val positionMs = (call.argument<Any>("positionMs") as? Number)?.toLong() ?: 0L
                 withPlayer(result) { it.seekTo(positionMs); result.success(true) }

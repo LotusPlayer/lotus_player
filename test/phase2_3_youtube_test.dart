@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:on_audio_query/on_audio_query.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:lotus_player/core/providers/lotus_playback_provider.dart';
@@ -156,6 +157,40 @@ void main() {
       expect(find.textContaining('Theme: Whitaniana'), findsOneWidget);
     });
 
+    testWidgets('Failed download banner omits Play & capture button',
+        (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(360, 780);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      final LotusThemeController themeController = LotusThemeController.instance;
+      await themeController.setThemePreset('cyber_bloom', force: true);
+
+      LotusYouTubeService.instance.downloadStateNotifier.value =
+          const LotusYouTubeDownloadState(
+        phase: LotusYouTubeDownloadPhase.failed,
+        title: 'BIG DAWG',
+        qualityLabel: '320 kbps MP3',
+        statusText: 'MP3 download failed',
+        errorMessage: 'HTTP 403',
+      );
+      addTearDown(() {
+        LotusYouTubeService.instance.downloadStateNotifier.value =
+            const LotusYouTubeDownloadState();
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: themeController.currentThemeData,
+          home: const YouTubeScreen(),
+        ),
+      );
+      await tester.pump();
+
+      expect(find.text('Retry'), findsOneWidget);
+      expect(find.text('Play & capture'), findsNothing);
+    });
+
     testWidgets('Home exit button shows confirmation dialog before popping',
         (WidgetTester tester) async {
       tester.view.physicalSize = const Size(360, 780);
@@ -262,6 +297,60 @@ void main() {
       await tester.pump();
       expect(copiedText, 'https://youtu.be/701lYadhha4');
       expect(find.text('Copied'), findsOneWidget);
+    });
+
+    test('pauseForVideo and resumeAfterVideo automatically toggle active music',
+        () async {
+      final List<String> media3Calls = <String>[];
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(
+        const MethodChannel('com.souljalazian.lotus_player/media3_controls'),
+        (MethodCall call) async {
+          media3Calls.add(call.method);
+          if (call.method == 'getPlaybackSnapshot') {
+            return <String, dynamic>{'playbackState': 3};
+          }
+          return true;
+        },
+      );
+      addTearDown(() {
+        messenger.setMockMethodCallHandler(
+          const MethodChannel('com.souljalazian.lotus_player/media3_controls'),
+          (MethodCall call) async => true,
+        );
+      });
+
+      final LotusPlaybackProvider playback = LotusPlaybackProvider.instance;
+      final SongModel song = SongModel(<String, dynamic>{
+        '_id': 77,
+        '_data': '/storage/emulated/0/Music/sample.mp3',
+        'title': 'Sample',
+        'artist': 'Lotus',
+        'album': 'Single',
+        'duration': 180000,
+        'file_extension': 'mp3',
+      });
+
+      await playback.playSong(song);
+      expect(playback.isPlaying, isTrue);
+
+      await playback.pauseForVideo();
+      expect(playback.isPlaying, isFalse);
+      expect(media3Calls, contains('pause'));
+
+      media3Calls.clear();
+      await playback.resumeAfterVideo();
+      expect(playback.isPlaying, isTrue);
+      expect(media3Calls, contains('play'));
+
+      // If music was already manually paused, stopping a video must not start it.
+      await playback.pause();
+      media3Calls.clear();
+      await playback.pauseForVideo();
+      await playback.resumeAfterVideo();
+      expect(playback.isPlaying, isFalse);
+      expect(media3Calls, isNot(contains('play')));
     });
   });
 }

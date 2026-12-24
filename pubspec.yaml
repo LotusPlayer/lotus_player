@@ -1,7 +1,7 @@
 name: lotus_player
 description: "Music Player Developed by Souljalazian"
 publish_to: "none"
-version: 3.2.3+423
+version: 3.2.4+424
 
 environment:
   sdk: ">=3.2.0 <4.0.0"
@@ -32,6 +32,7 @@ dependencies:
   flutter_inappwebview: ^6.2.0-beta.3
   youtube_explode_dart: ^3.1.0
   dio: ^5.7.0
+  crypto: ^3.0.3
   ffmpeg_kit_flutter_new: ^5.0.0
 
 dev_dependencies:

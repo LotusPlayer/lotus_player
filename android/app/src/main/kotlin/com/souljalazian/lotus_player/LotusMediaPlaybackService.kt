@@ -7,9 +7,12 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.media.AudioAttributes as SystemAudioAttributes
 import android.media.AudioDeviceCallback
 import android.media.AudioDeviceInfo
+import android.media.AudioFocusRequest
 import android.media.AudioManager
+import android.media.AudioPlaybackConfiguration
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -49,6 +52,189 @@ class LotusMediaPlaybackService : MediaSessionService() {
 
     private var bluetoothResumeHandler: Handler? = null
     private var bluetoothResumeRunnable: Runnable? = null
+
+    private var audioManager: AudioManager? = null
+    private var audioFocusRequest: AudioFocusRequest? = null
+    private val videoResumeHandler = Handler(Looper.getMainLooper())
+    private var videoResumeRunnable: Runnable? = null
+    private var isInternalAutoResuming = false
+    private var duckedByAudioFocus = false
+    private var preDuckVolume = 1.0f
+
+    private val audioFocusListener = AudioManager.OnAudioFocusChangeListener { focusChange ->
+        when (focusChange) {
+            AudioManager.AUDIOFOCUS_GAIN -> {
+                videoResumeRunnable?.let { videoResumeHandler.removeCallbacks(it) }
+                videoResumeRunnable = null
+                val exo = player ?: return@OnAudioFocusChangeListener
+                if (duckedByAudioFocus) {
+                    duckedByAudioFocus = false
+                    exo.volume = preDuckVolume
+                }
+                val am = audioManager
+                val inNormalMode = am == null || am.mode == AudioManager.MODE_NORMAL
+                if (pausedByAudioFocusLoss &&
+                    !pausedByHeadsetDisconnect &&
+                    !isShuttingDown &&
+                    inNormalMode &&
+                    exo.mediaItemCount > 0 &&
+                    !exo.isPlaying
+                ) {
+                    clearAudioFocusResumeFlags()
+                    isInternalAutoResuming = true
+                    try {
+                        if (exo.playbackState == Player.STATE_IDLE || exo.playbackState == Player.STATE_ENDED) {
+                            exo.prepare()
+                        }
+                        exo.play()
+                        Log.i(TAG, "Audio focus regained — auto-resuming playback")
+                    } finally {
+                        isInternalAutoResuming = false
+                    }
+                }
+            }
+
+            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> {
+                val exo = player ?: return@OnAudioFocusChangeListener
+                if (exo.isPlaying && !duckedByAudioFocus) {
+                    preDuckVolume = exo.volume.coerceIn(0.05f, 1.0f)
+                    duckedByAudioFocus = true
+                    exo.volume = (preDuckVolume * 0.25f).coerceAtLeast(0.05f)
+                }
+            }
+
+            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT,
+            AudioManager.AUDIOFOCUS_LOSS -> {
+                videoResumeRunnable?.let { videoResumeHandler.removeCallbacks(it) }
+                videoResumeRunnable = null
+                val exo = player ?: return@OnAudioFocusChangeListener
+                val am = audioManager
+                val wasActive = exo.isPlaying || exo.playWhenReady
+                val isCallOrRingtone = am != null && am.mode != AudioManager.MODE_NORMAL
+                if (wasActive && !pausedByHeadsetDisconnect && !isCallOrRingtone) {
+                    pausedByAudioFocusLoss = true
+                    pausedByPermanentFocusLoss = (focusChange == AudioManager.AUDIOFOCUS_LOSS)
+                    focusLossTimestampMs = System.currentTimeMillis()
+                    sawExternalMediaSinceLoss = hasExternalPlaybackActive(am?.activePlaybackConfigurations)
+                    Log.i(
+                        TAG,
+                        "Paused by audio focus ($focusChange), permanent=$pausedByPermanentFocusLoss, extActive=$sawExternalMediaSinceLoss"
+                    )
+                } else if (isCallOrRingtone) {
+                    clearAudioFocusResumeFlags()
+                }
+                if (duckedByAudioFocus) {
+                    duckedByAudioFocus = false
+                    exo.volume = preDuckVolume
+                }
+                if (wasActive) {
+                    isInternalAutoResuming = true
+                    try {
+                        exo.pause()
+                    } finally {
+                        isInternalAutoResuming = false
+                    }
+                }
+            }
+        }
+    }
+
+    private val audioPlaybackCallback = object : AudioManager.AudioPlaybackCallback() {
+        override fun onPlaybackConfigChanged(configs: MutableList<AudioPlaybackConfiguration>?) {
+            if (isShuttingDown || !pausedByPermanentFocusLoss || pausedByHeadsetDisconnect) return
+            val extActive = hasExternalPlaybackActive(configs)
+            if (extActive) {
+                sawExternalMediaSinceLoss = true
+                videoResumeRunnable?.let { videoResumeHandler.removeCallbacks(it) }
+                videoResumeRunnable = null
+                return
+            }
+            if (!sawExternalMediaSinceLoss) return
+            scheduleExternalVideoResumeCheck()
+        }
+    }
+
+    private fun hasExternalPlaybackActive(configs: List<AudioPlaybackConfiguration>?): Boolean {
+        if (configs.isNullOrEmpty()) return false
+        val exoPlaying = player?.isPlaying == true
+        var mediaCount = 0
+        for (cfg in configs) {
+            val usage = cfg.audioAttributes.usage
+            if (usage == SystemAudioAttributes.USAGE_MEDIA ||
+                usage == SystemAudioAttributes.USAGE_GAME ||
+                usage == SystemAudioAttributes.USAGE_UNKNOWN
+            ) {
+                mediaCount++
+            }
+        }
+        return if (exoPlaying) mediaCount > 1 else mediaCount > 0
+    }
+
+    private fun scheduleExternalVideoResumeCheck() {
+        videoResumeRunnable?.let { videoResumeHandler.removeCallbacks(it) }
+        val runnable = Runnable {
+            if (isShuttingDown || !pausedByPermanentFocusLoss || pausedByHeadsetDisconnect) {
+                return@Runnable
+            }
+            val elapsed = System.currentTimeMillis() - focusLossTimestampMs
+            if (elapsed > 7_200_000L) {
+                clearAudioFocusResumeFlags()
+                return@Runnable
+            }
+            val am = audioManager ?: return@Runnable
+            if (am.mode != AudioManager.MODE_NORMAL) return@Runnable
+            if (hasExternalPlaybackActive(am.activePlaybackConfigurations) || am.isMusicActive) {
+                sawExternalMediaSinceLoss = true
+                return@Runnable
+            }
+            val exo = player ?: return@Runnable
+            if (exo.mediaItemCount == 0 || exo.isPlaying) {
+                clearAudioFocusResumeFlags()
+                return@Runnable
+            }
+            if (requestMediaAudioFocus()) {
+                clearAudioFocusResumeFlags()
+                isInternalAutoResuming = true
+                try {
+                    if (exo.playbackState == Player.STATE_IDLE || exo.playbackState == Player.STATE_ENDED) {
+                        exo.prepare()
+                    }
+                    exo.play()
+                    Log.i(TAG, "External video/media stopped — auto-resuming playback")
+                } finally {
+                    isInternalAutoResuming = false
+                }
+            }
+        }
+        videoResumeRunnable = runnable
+        videoResumeHandler.postDelayed(runnable, 950L)
+    }
+
+    private fun requestMediaAudioFocus(): Boolean {
+        val am = audioManager
+            ?: (getSystemService(Context.AUDIO_SERVICE) as? AudioManager).also { audioManager = it }
+            ?: return true
+        val req = audioFocusRequest ?: AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+            .setAudioAttributes(
+                SystemAudioAttributes.Builder()
+                    .setUsage(SystemAudioAttributes.USAGE_MEDIA)
+                    .setContentType(SystemAudioAttributes.CONTENT_TYPE_MUSIC)
+                    .build()
+            )
+            .setAcceptsDelayedFocusGain(true)
+            .setOnAudioFocusChangeListener(audioFocusListener, Handler(Looper.getMainLooper()))
+            .build()
+            .also { audioFocusRequest = it }
+        return am.requestAudioFocus(req) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
+    }
+
+    private fun abandonMediaAudioFocus() {
+        val am = audioManager ?: return
+        val req = audioFocusRequest ?: return
+        try {
+            am.abandonAudioFocusRequest(req)
+        } catch (_: Exception) {}
+    }
 
     private val becomingNoisyReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -137,7 +323,7 @@ class LotusMediaPlaybackService : MediaSessionService() {
 
         val exoPlayer = ExoPlayer.Builder(this)
             .setLoadControl(loadControl)
-            .setAudioAttributes(audioAttributes, true)
+            .setAudioAttributes(audioAttributes, false)
             .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_LOCAL)
             .setSeekBackIncrementMs(5000)
@@ -148,6 +334,30 @@ class LotusMediaPlaybackService : MediaSessionService() {
         activePlayer = exoPlayer
 
         exoPlayer.addListener(object : Player.Listener {
+            override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+                if (isShuttingDown || isInternalAutoResuming) return
+                if (playWhenReady) {
+                    clearAudioFocusResumeFlags()
+                    videoResumeRunnable?.let { videoResumeHandler.removeCallbacks(it) }
+                    videoResumeRunnable = null
+                    if (!requestMediaAudioFocus()) {
+                        isInternalAutoResuming = true
+                        try {
+                            exoPlayer.pause()
+                        } finally {
+                            isInternalAutoResuming = false
+                        }
+                    }
+                } else if (reason == Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST) {
+                    clearAudioFocusResumeFlags()
+                    videoResumeRunnable?.let { videoResumeHandler.removeCallbacks(it) }
+                    videoResumeRunnable = null
+                } else if (reason == Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_BECOMING_NOISY) {
+                    clearAudioFocusResumeFlags()
+                    pausedByHeadsetDisconnect = true
+                }
+            }
+
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 if (!isShuttingDown) {
                     LotusAudioFxController.notifyPlaybackActive(isPlaying)
@@ -273,13 +483,18 @@ class LotusMediaPlaybackService : MediaSessionService() {
             Log.w(TAG, "Failed to register becoming-noisy receiver: ${e.message}")
         }
         try {
-            val audioManager = getSystemService(Context.AUDIO_SERVICE) as? AudioManager
-            audioManager?.registerAudioDeviceCallback(
+            val am = getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+            audioManager = am
+            am?.registerAudioDeviceCallback(
                 bluetoothDeviceCallback,
                 Handler(Looper.getMainLooper())
             )
+            am?.registerAudioPlaybackCallback(
+                audioPlaybackCallback,
+                Handler(Looper.getMainLooper())
+            )
         } catch (e: Exception) {
-            Log.w(TAG, "Failed to register Bluetooth device callback: ${e.message}")
+            Log.w(TAG, "Failed to register AudioManager callbacks: ${e.message}")
         }
     }
 
@@ -401,9 +616,14 @@ class LotusMediaPlaybackService : MediaSessionService() {
 
         try { unregisterReceiver(becomingNoisyReceiver) } catch (_: Exception) {}
         try {
-            val am = getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+            val am = audioManager ?: getSystemService(Context.AUDIO_SERVICE) as? AudioManager
             am?.unregisterAudioDeviceCallback(bluetoothDeviceCallback)
+            am?.unregisterAudioPlaybackCallback(audioPlaybackCallback)
         } catch (_: Exception) {}
+        abandonMediaAudioFocus()
+        videoResumeRunnable?.let { videoResumeHandler.removeCallbacks(it) }
+        videoResumeRunnable = null
+        clearAudioFocusResumeFlags()
         bluetoothResumeRunnable?.let { bluetoothResumeHandler?.removeCallbacks(it) }
         bluetoothResumeRunnable = null
         bluetoothResumeHandler = null
@@ -446,6 +666,7 @@ class LotusMediaPlaybackService : MediaSessionService() {
 
         override fun pause() {
             pausedByHeadsetDisconnect = false
+            clearAudioFocusResumeFlags()
             super.pause()
         }
 
@@ -588,6 +809,26 @@ class LotusMediaPlaybackService : MediaSessionService() {
 
         @Volatile
         var pausedByHeadsetDisconnect: Boolean = false
+
+        @Volatile
+        var pausedByAudioFocusLoss: Boolean = false
+
+        @Volatile
+        var pausedByPermanentFocusLoss: Boolean = false
+
+        @Volatile
+        var sawExternalMediaSinceLoss: Boolean = false
+
+        @Volatile
+        var focusLossTimestampMs: Long = 0L
+
+        @JvmStatic
+        fun clearAudioFocusResumeFlags() {
+            pausedByAudioFocusLoss = false
+            pausedByPermanentFocusLoss = false
+            sawExternalMediaSinceLoss = false
+            focusLossTimestampMs = 0L
+        }
 
         @JvmStatic
         @Suppress("unused")

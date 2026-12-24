@@ -284,7 +284,7 @@ class MainActivity : FlutterActivity(), ComponentCallbacks2 {
                                 @Suppress("DEPRECATION")
                                 packageManager.getPackageInfo(packageName, 0)
                             }
-                            val versionName = pInfo.versionName ?: "3.2.3"
+                            val versionName = pInfo.versionName ?: "3.2.4"
                             val versionCode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                                 pInfo.longVersionCode
                             } else {
@@ -298,8 +298,8 @@ class MainActivity : FlutterActivity(), ComponentCallbacks2 {
                         } catch (e: Exception) {
                             Log.w(TAG, "Failed to query packageInfo: ${e.message}")
                             result.success(mapOf(
-                                "version" to "3.2.3",
-                                "buildNumber" to 423L
+                                "version" to "3.2.4",
+                                "buildNumber" to 424L
                             ))
                         }
                     }

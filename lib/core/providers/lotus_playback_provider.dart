@@ -113,6 +113,7 @@ class LotusPlaybackProvider extends ChangeNotifier with WidgetsBindingObserver {
   bool _isFavorite = false;
   bool _isPreparingNative = false;
   bool _hasPreparedNativePlaylist = false;
+  bool _pausedByVideo = false;
   bool _isAppendingWindow = false;
   int _playlistGeneration = 0;
   int _consecutiveErrorCount = 0;
@@ -373,7 +374,7 @@ class LotusPlaybackProvider extends ChangeNotifier with WidgetsBindingObserver {
             }
           }
           if (_isPlaying != playing) {
-            if (playing || playbackState == 1 || playbackState == 4) {
+            if (playing || (!_isPreparingNative && playbackState != 2)) {
               _setPlaying(playing);
             }
           }
@@ -703,6 +704,7 @@ class LotusPlaybackProvider extends ChangeNotifier with WidgetsBindingObserver {
         int initialSeekMs = 0,
         bool isSkipAction = false,
       }) async {
+    _pausedByVideo = false;
     final int callGeneration = ++_playlistGeneration;
     _isAppendingWindow = false;
     _consecutiveErrorCount = 0;
@@ -774,6 +776,7 @@ class LotusPlaybackProvider extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   Future<void> togglePlayPause() async {
+    _pausedByVideo = false;
     if (_isPlaying) {
       _setPlaying(false);
       await _media3.pause();
@@ -804,12 +807,31 @@ class LotusPlaybackProvider extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   Future<void> pause() async {
+    _pausedByVideo = false;
     if (!_isPlaying) return;
     _setPlaying(false);
     await _media3.pause();
   }
 
+  /// Pauses active music when a video begins playing and marks the session
+  /// so playback resumes automatically once the video stops.
+  Future<void> pauseForVideo() async {
+    if (!_isPlaying) return;
+    _pausedByVideo = true;
+    _setPlaying(false);
+    await _media3.pause();
+  }
+
+  /// Resumes music if it was paused specifically for an in-app video.
+  Future<void> resumeAfterVideo() async {
+    if (!_pausedByVideo) return;
+    _pausedByVideo = false;
+    if (_isPlaying || _activeSong == null) return;
+    await togglePlayPause();
+  }
+
   Future<void> stop() async {
+    _pausedByVideo = false;
     _setPlaying(false);
     _hasPreparedNativePlaylist = false;
     _persistence.updateLastPosition(_currentPositionMs, force: true);

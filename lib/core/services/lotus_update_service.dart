@@ -39,8 +39,8 @@ class LotusAppUpdateState {
 /// Service managing remote update detection, native Android DownloadManager
 /// background downloading, and native PackageInstaller dispatch for Lotus Player.
 class LotusUpdateService {
-  static String currentVersion = '3.2.3';
-  static int currentBuildNumber = 423;
+  static String currentVersion = '3.2.4';
+  static int currentBuildNumber = 424;
   static bool _hasLoadedAppInfo = false;
   static bool _channelHandlerBound = false;
 

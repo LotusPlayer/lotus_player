@@ -1,8 +1,8 @@
 {
-  "version": "3.2.3",
-  "build_number": 423,
-  "release_date": "2026-12-06",
-  "apk_size": "247.6 MB",
-  "download_url": "https://github.com/LotusPlayer/lotus_player/releases/latest/download/LotusPlayer_RiseAndBloom_v3.2.3.apk",
-  "changelog": "🪷 Lotus Player Rise & Bloom (v3.2.3)\n• YouTube Music Sanctuary: browse YouTube, sign in to your account, and access your playlists & liked videos\n• High-compat MP3 converter & downloader with ID3 tags saved directly to your offline library (Shorts excluded)\n• Native Background Update Engine: keep listening or minimize the app while updates download via Android DownloadManager\n• Universal APK build supporting all Android architectures"
+  "version": "3.2.4",
+  "build_number": 424,
+  "release_date": "2026-12-24",
+  "apk_size": "248.1 MB",
+  "download_url": "https://github.com/LotusPlayer/lotus_player/releases/latest/download/LotusPlayer_RiseAndBloom_v3.2.4.apk",
+  "changelog": "🪷 Lotus Player Rise & Bloom (v3.2.4)\n• Fixed HTTP 403 error when downloading YouTube videos in MP3 format\n• Enhanced launcher app icon & adaptive visual polish\n• Smart Audio Focus: automatically pauses your background song when playing a video and resumes when paused\n• Universal APK build with native background update engine"
 }
