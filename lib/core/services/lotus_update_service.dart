@@ -40,7 +40,7 @@ class LotusAppUpdateState {
 /// background downloading, and native PackageInstaller dispatch for Lotus Player.
 class LotusUpdateService {
   static String currentVersion = '3.2.4';
-  static int currentBuildNumber = 424;
+  static int currentBuildNumber = 3000;
   static bool _hasLoadedAppInfo = false;
   static bool _channelHandlerBound = false;
 

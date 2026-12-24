@@ -299,7 +299,7 @@ class MainActivity : FlutterActivity(), ComponentCallbacks2 {
                             Log.w(TAG, "Failed to query packageInfo: ${e.message}")
                             result.success(mapOf(
                                 "version" to "3.2.4",
-                                "buildNumber" to 424L
+                                "buildNumber" to 3000L
                             ))
                         }
                     }
